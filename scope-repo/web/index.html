@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SCOPE Mission Control</title>
+<meta name="theme-color" content="#1240e0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SCOPE">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for a student team: direct, dense, motivating
+   IDEA a mission control board counting down to launch (the submission)
+   PICTURE the countdown strip and the plan timeline with today's marker
+   COLOUR white or night #0a0d18, ink, cobalt #1240e0 strip, pale #eef2ff zones, red for late and black points
+   TYPE Space Grotesk 600 for titles and figures + Inter
+   LAYOUT cobalt countdown strip, tabs, grid of panels; one column on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf5);--mut:light-dark(#596075,#9ba4bc);--line:light-dark(#dde2ee,#232b42);--zone:light-dark(#eef2ff,#121a31);--card:light-dark(#fff,#0e1426);--blue:light-dark(#1240e0,#6d8bff);--blue2:light-dark(#dfe6ff,#1c2a5c);--ok:light-dark(#0a8a4f,#3ccf86);--bad:light-dark(#c62828,#ff7070)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.fn{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0}
+h2{font-size:17px;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+.strip{background:var(--blue);color:#fff;padding:18px max(16px,4vw);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end}
+.strip h1{font-size:clamp(26px,4vw,40px);line-height:1.05;font-weight:600}
+.strip p{margin:6px 0 0;opacity:.88;font-size:14px}
+.cd{display:flex;gap:10px}
+.cd div{background:#ffffff1f;border-radius:8px;padding:8px 12px;text-align:center;min-width:64px}
+.cd b{display:block;font:600 clamp(22px,3vw,32px)/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.cd span{font-size:12px;opacity:.85}
+@media(max-width:640px){.strip{grid-template-columns:minmax(0,1fr)}.cd div{min-width:0;flex:1}}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:12px max(16px,4vw);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:4;align-items:center}
+.tab{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;min-height:38px;cursor:pointer;font-weight:500}
+.tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.who{margin-left:auto;font-size:13px;color:var(--mut)}
+.wrap{padding:18px max(16px,4vw) 64px;max-width:1320px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+@media(max-width:1000px){.c4,.c5,.c7{grid-column:span 6}.c8{grid-column:span 12}}
+@media(max-width:720px){.c4,.c5,.c6,.c7,.c8{grid-column:span 12}}
+.pan{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:14px 16px}
+.pan>header{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.z{background:var(--zone)}
+.mut{color:var(--mut);font-size:13px}
+.empty{color:var(--mut);font-size:14px;margin:4px 0}
+.row{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .t{flex:1}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;min-height:38px;padding:0 12px;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.sm{min-height:30px;padding:0 9px;font-size:13px}
+.btn.bad{color:var(--bad)}
+.btn:focus-visible,.tab:focus-visible,.ck:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ck{width:24px;height:24px;border:2px solid var(--mut);border-radius:6px;background:none;cursor:pointer;flex:none;padding:0;display:grid;place-items:center}
+.ck.on{background:var(--ok);border-color:var(--ok)}
+.ck.on::after{content:"";width:10px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.tag{display:inline-block;font-size:12px;border-radius:4px;padding:1px 6px;background:var(--zone);color:var(--mut);white-space:nowrap}
+.tag.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.tag.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.tag.bl{background:var(--blue2);color:var(--blue)}
+.late{color:var(--bad);font-weight:600}
+.bar{height:8px;background:var(--zone);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card)}
+.kpi .fn{display:block;font-size:28px;font-weight:600;line-height:1.1}
+.plan{display:grid;gap:4px}
+.ph{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding:8px 10px;border-radius:8px;align-items:start}
+.ph.now{background:var(--blue2)}
+.ph.past{opacity:.55}
+.ph b{font-family:"Space Grotesk",sans-serif;white-space:nowrap}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+.tbl td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.feed .row{align-items:start}
+.av{width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font:600 13px "Space Grotesk",sans-serif;flex:none}
+form.f{display:grid;gap:8px}
+.f input,.f select,.f textarea{border:1px solid var(--line);border-radius:8px;min-height:42px;padding:8px 10px;background:var(--card);font-size:16px;width:100%}
+.f textarea{min-height:90px;resize:vertical}
+.f label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.f .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+@media(max-width:520px){.f .two{grid-template-columns:minmax(0,1fr)}}
+.files{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.files a{font-size:13px}
+.alert{background:color-mix(in srgb,var(--bad) 12%,var(--bg));border:1px solid var(--bad);border-radius:10px;padding:10px 14px;margin-bottom:14px}
+.note{background:var(--zone);border-radius:8px;padding:10px 12px;margin-bottom:8px;white-space:pre-wrap;font-size:14px}
+.status{padding:8px max(16px,4vw);font-size:13px;background:var(--zone);border-bottom:1px solid var(--line)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;z-index:30;font-size:14px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:10px;border:0;padding:3px 2px}.stack td::before{content:attr(data-l);color:var(--mut);font-size:12px}}
+
+.strip{padding-top:max(18px,env(safe-area-inset-top))}
+</style>
+</head>
+<body>
+<header class="strip">
+  <div><h1>SCOPE Mission Control</h1><p>Conrad Challenge Innovation Stage · closes 7 Jan 2027, 11:59 PM Central Time (9:59 AM 8 Jan, Dubai)</p></div>
+  <div class="cd" aria-label="Countdown to submission"><div><b id="cd-d">–</b><span>days</span></div><div><b id="cd-h">–</b><span>hours</span></div><div><b id="cd-m">–</b><span>min</span></div></div>
+</header>
+<nav class="tabs" id="tabs"></nav>
+<div id="status"></div>
+<main class="wrap" id="app"><p class="mut">Loading…</p></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
