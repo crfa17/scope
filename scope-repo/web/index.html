@@ -221,6 +221,10 @@ form.f{display:grid;gap:10px}
 @keyframes topo{to{transform:translate(-40px,30px) rotate(2deg)}}
 
 .stack td .bar{flex:1;max-width:60%;align-self:center}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px 20px}
+.person{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface)}
+.person .ph-h{display:flex;gap:10px;align-items:center}.person .ph-h .b{flex:1}
+.person .task{padding:8px 0}.person .task .ti{font-size:14px}
 /* motion */
 .pg{animation:pgin .18s ease-out}
 @keyframes pgin{from{opacity:0;transform:translateY(6px)}}
