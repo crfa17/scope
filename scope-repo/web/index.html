@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SCOPE</title>
+<meta name="color-scheme" content="light dark">
 <script>(function(){var r=document.documentElement,t=null,n=null;try{t=localStorage.getItem('scope-theme');n=localStorage.getItem('scope-navc')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.dataset.theme=t;if(n==='1')r.classList.add('navc');document.write('<meta name="theme-color" content="'+(t==='dark'?'#0b0d12':'#f6f7f9')+'">')})()</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -15,7 +16,7 @@
 <style>
 /* Calm, dense team tool. Neutral surfaces, one accent for actions and progress, red only for late. */
 :root{color-scheme:light dark;}
-[data-theme=light]{color-scheme:light}[data-theme=dark]{color-scheme:dark}
+[data-theme=light]{color-scheme:only light}[data-theme=dark]{color-scheme:only dark}
 :root{
 --bg:light-dark(#f6f7f9,#0b0d12);--surface:light-dark(#ffffff,#13161d);--surface2:light-dark(#f0f2f5,#1a1e27);
 --ink:light-dark(#11131a,#eceef3);--mut:light-dark(#5c6372,#9aa1b1);--line:light-dark(#e3e6eb,#252a35);
@@ -375,6 +376,9 @@ dialog.mdl.closing{animation:mdlout .14s ease-in forwards}
 .shell{grid-template-columns:var(--nw) minmax(0,1fr);background:linear-gradient(to right,var(--surface) calc(var(--nw) - 1px),var(--line) calc(var(--nw) - 1px),var(--line) var(--nw),var(--bg) var(--nw));transition:grid-template-columns .22s cubic-bezier(.2,.8,.2,1)}
 .top,.content{max-width:1760px}
 #cdslot{max-width:1696px}
+.cdbar .mg>span{display:none}
+.cdbar .mech{align-items:center}
+.cdbar .flipbox{min-height:40px}
 .grid{align-items:start}
 .col{display:grid;gap:16px;align-content:start}
 .empty{padding:6px 0}.empty.sm{font-size:13.5px;padding:4px 0 2px}
