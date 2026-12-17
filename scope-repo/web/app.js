@@ -30,7 +30,8 @@ async function load(){if(!S.session)return;const q=(t)=>sb().from(t).select('*')
  const res=await Promise.all(['profiles','tasks','task_files','black_points','reflections','reminders','news'].map(q));
  const bad=res.find(r=>r.error);S.err=bad?bad.error.message:null;
  const [pr,tk,fl,bp,rf,rm,nw]=res.map(r=>r.data||[]);
- S.D={profiles:pr,tasks:tk,files:fl,pts:bp,refl:rf,rem:rm,news:nw};
+ S.D={profiles:pr,tasks:tk,files:fl,pts:bp,refl:rf,rem:rm,news:nw,web:(S.D&&S.D.web)||[]};
+ sb().from('web_news').select('*').order('published_at',{ascending:false,nullsFirst:false}).limit(150).then(r=>{if(r.data){S.D.web=r.data;if(S.tab==='news')render()}});
  S.me=pr.find(p=>p.id===S.session.user.id)||null;S.loaded=true;render()}
 async function run(p,okMsg){const r=await p;if(r&&r.error){toast(r.error.message.includes('row-level security')?'You don\'t have permission to do that':'Something went wrong: '+r.error.message);return false}if(okMsg)toast(okMsg);S.keep=true;await load();return true}
 const nameOf=uid=>(S.D.profiles.find(p=>p.id===uid)||{}).name||'Someone';
@@ -86,14 +87,21 @@ function thumb(n,cls){return safe(n.image_url)?`<img class="${cls}" src="${esc(n
 const EVENTS=[['2027-01-06','Team upload target','Brief, video and site in'],['2027-01-07','Innovation Stage closes','11:59 PM CT'],['2027-02-26','Finalists announced','Livestream'],['2027-04-21','Innovation Summit','21 to 24 Apr, Space Center Houston']];
 function events(){const now=Date.now(),up=EVENTS.filter(e=>new Date(e[0]+'T23:59:59Z')>=now);if(!up.length)return '';
  return `<aside class="card evs"><h2>Upcoming</h2>${up.map(e=>{const d=new Date(e[0]+'T12:00:00Z'),n=Math.ceil((d-now)/864e5);return `<div class="ev"><div class="evd"><b class="num">${d.getUTCDate()}</b><span>${d.toLocaleString('en',{month:'short',timeZone:'UTC'})}</span></div><div><strong>${esc(e[1])}</strong><span>${esc(e[2])}</span></div><em class="num">${n<=0?'Today':n+'d'}</em></div>`}).join('')}</aside>`}
+const WEB_T=['All','Drone inspection','Gulf & energy','Competition','Student teams','Tech'];
+function wago(t){if(!t)return '';const m=(Date.now()-new Date(t))/6e4;return m<60?Math.max(1,Math.round(m))+'m ago':m<1440?Math.round(m/60)+'h ago':m<2880?'Yesterday':fmt(String(t).slice(0,10))}
+function webFeed(){const all=S.D.web||[];if(!all.length)return '';const f=S.wf||'All',list=f==='All'?all:all.filter(x=>x.topic===f),n=S.wn||12;
+ return `<section class="web"><div class="webh"><h2>From around the web</h2><span class="mut">Updates every 3 hours</span></div>
+ <div class="wchips" role="tablist">${WEB_T.map(t=>`<button class="wchip${t===f?' on':''}" role="tab" aria-selected="${t===f}" data-wf="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+ ${list.length?list.slice(0,n).map(x=>`<a class="wrow" href="${esc(x.url)}" target="_blank" rel="noopener">${safe(x.image_url)?`<img class="wimg" src="${esc(x.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'wimg ph'}))">`:'<div class="wimg ph"></div>'}<div><div class="kick"><span>${esc(x.source||'News')}</span><span>· ${esc(wago(x.published_at))}</span>${f==='All'?`<span class="wtag">${esc(x.topic)}</span>`:''}</div><h3>${esc(x.title)}</h3>${x.summary?`<p>${esc(x.summary)}</p>`:''}</div></a>`).join(''):'<p class="mut">Nothing here yet.</p>'}
+ ${list.length>n?`<button class="btn ghost wmore" data-wmore>Show more</button>`:''}</section>`}
 function pageNews(){const news=[...S.D.news].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||new Date(b.created_at)-new Date(a.created_at));
  const tools=n=>isLead()?`<button class="kb nkb" data-nmenu="${esc(n.id)}" aria-label="News options">⋯</button>`:'';
  const link=n=>safe(n.url)?`<a class="nlink" href="${esc(n.url)}" target="_blank" rel="noopener">View official announcement <span aria-hidden="true">↗</span></a>`:'';
- if(!news.length)return `${isLead()?'<div class="ntop"><button class="btn pri" data-newnews>Post news</button></div>':''}<div class="card"><div class="empty"><strong>No news yet</strong>Competition updates will appear here.</div></div>`;
+ if(!news.length)return `${isLead()?'<div class="ntop"><button class="btn pri" data-newnews>Post news</button></div>':''}<div class="card"><div class="empty"><strong>No news yet</strong>Competition updates will appear here.</div></div>${webFeed()}`;
  const [f,...rest]=news;
  return `<div class="feed">${isLead()?'<div class="ntop"><span class="mut">Everyone gets a notification when you post.</span><button class="btn pri" data-newnews>Post news</button></div>':''}
  <div class="ftop"><article class="feat">${thumb(f,'fimg')}<div class="fb"><div class="kick"><span class="chip acc">${esc(f.category||'Update')}</span><span>${esc(fmt(f.date))}</span></div><h2>${esc(f.title)}</h2>${f.body?`<p>${esc(f.body)}</p>`:''}${link(f)}${tools(f)}</div></article>${events()}</div>
- ${rest.map(n=>`<article class="nrow">${thumb(n,'nimg')}<div class="nb"><div class="kick"><span>${esc(n.category||'Update')}</span><span>· ${esc(fmt(n.date))}</span></div><h3>${safe(n.url)?`<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>`:esc(n.title)}</h3>${n.body?`<p>${esc(n.body)}</p>`:''}${tools(n)}</div></article>`).join('')}</div>`}
+ ${rest.map(n=>`<article class="nrow">${thumb(n,'nimg')}<div class="nb"><div class="kick"><span>${esc(n.category||'Update')}</span><span>· ${esc(fmt(n.date))}</span></div><h3>${safe(n.url)?`<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>`:esc(n.title)}</h3>${n.body?`<p>${esc(n.body)}</p>`:''}${tools(n)}</div></article>`).join('')}${webFeed()}</div>`}
 
 function pageLeads(){const ts=S.D.tasks;
  const rows=ROSTER.map(n=>{const a=ts.filter(t=>t.assignee===n),p=S.D.profiles.find(x=>x.name===n);const rf=S.D.refl.filter(r=>p&&r.user_id===p.id);const times=[...a.map(t=>t.done_at),...S.D.files.filter(f=>f.by_name===n).map(f=>f.created_at),...rf.map(r=>r.created_at)].filter(Boolean).map(t=>+new Date(t));return {n,p,open:a.filter(t=>t.status!=='Done').length,done:a.filter(t=>t.status==='Done').length,late:a.filter(late).length,refl:rf.length,bp:S.D.pts.filter(x=>x.member===n).length,last:times.length?Math.max(...times):0}});
@@ -167,7 +175,7 @@ async function enablePush(){try{const reg=await navigator.serviceWorker.register
 async function checkPush(){try{if(!('serviceWorker' in navigator))return;const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();S.pushOn=!!sub&&Notification.permission==='granted';render()}catch(e){}}
 
 /* events */
-document.addEventListener('click',async e=>{if(!e.target.closest('.pop')&&!e.target.closest('[data-tmenu],[data-profile]'))closePop();const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+document.addEventListener('click',async e=>{if(!e.target.closest('.pop')&&!e.target.closest('[data-tmenu],[data-profile],[data-nmenu]'))closePop();const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(b.closest('.pop'))closePop();
  if(d.close!=null){closeModal();return}
  if(d.open){taskModal(d.open);return}
@@ -176,6 +184,8 @@ document.addEventListener('click',async e=>{if(!e.target.closest('.pop')&&!e.tar
  if(d.cdset!=null){cdForm();return}
  if(d.newtask!=null){taskForm();return}
  if(d.newnews!=null){newsForm();return}
+ if(d.wf){S.wf=d.wf;S.wn=12;render();return}
+ if(d.wmore!==undefined){S.wn=(S.wn||12)+12;render();return}
  if(d.nmenu){if($('.pop')&&$('.pop').dataset.for===d.nmenu){closePop();return}pop(b,[`<button data-editnews="${esc(d.nmenu)}">Edit</button>`,`<hr><button class="bad" data-delnews="${esc(d.nmenu)}">Remove</button>`]);$('.pop').dataset.for=d.nmenu;return}
  if(d.editnews){closePop();newsForm(d.editnews);return}
  if(d.mode){S.authMode=d.mode;render();$('#au-e')&&$('#au-e').focus();return}
