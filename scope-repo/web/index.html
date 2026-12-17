@@ -150,9 +150,6 @@ form.f{display:grid;gap:10px}
 .brand p{margin:0;opacity:.85;font-size:16px;max-width:30em}
 .brand .art{position:absolute;right:-60px;bottom:-60px;width:min(56%,420px);aspect-ratio:1;background:url(art.png) center/contain no-repeat;opacity:.16;pointer-events:none}
 .brand .cdb{display:flex;gap:10px;position:relative}
-.brand .cdb div{background:#ffffff1f;border-radius:12px;padding:10px 14px;min-width:76px}
-.brand .cdb b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
-.brand .cdb span{font-size:12px;opacity:.85}
 .panel{display:grid;place-items:center;padding:40px 24px}
 .auth{width:100%;max-width:400px}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--surface2);border-radius:10px;padding:4px;margin-bottom:20px}
@@ -178,6 +175,40 @@ form.f{display:grid;gap:10px}
  .f .two{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:10px;border:0;padding:3px 2px}.stack td::before{content:attr(data-l);color:var(--mut);font-size:12px}.stack td.n{text-align:right}}
+/* flip countdown */
+.flipbox{display:flex;align-items:center;gap:14px 20px;flex-wrap:wrap;--w:18px;--h:32px;--t:4px}
+.fx-lab{display:grid;gap:1px}.fx-lab b{font-size:13px;font-weight:600}.fx-lab span{font-size:12px;color:var(--mut)}
+.flip{display:flex;align-items:flex-end;gap:6px}
+.grp{display:grid;gap:4px;justify-items:center}.grp i{font-style:normal;font-size:10.5px;color:var(--mut)}
+.mod{display:flex;gap:5px;padding:6px 7px;background:#070b18;border-radius:8px;box-shadow:inset 0 2px 5px #000a,0 1px 0 #ffffff14}
+.dig{position:relative;width:var(--w);height:var(--h)}
+.sg{position:absolute;perspective:160px}
+.sg.h{left:calc(var(--t)/2 + 1px);width:calc(var(--w) - var(--t) - 2px);height:var(--t)}
+.sg.v{width:var(--t);height:calc((var(--h) - var(--t))/2 - 2px)}
+.sg.a{top:0}.sg.g{top:calc((var(--h) - var(--t))/2)}.sg.d{bottom:0}
+.sg.f,.sg.b{top:calc(var(--t)/2 + 1px)}.sg.e,.sg.c{top:calc(var(--h)/2 + 1px)}
+.sg.f,.sg.e{left:0}.sg.b,.sg.c{right:0}
+.sg::before,.fc{position:absolute;inset:0;content:""}
+.sg.h::before,.sg.h .fc{clip-path:polygon(calc(var(--t)/2) 0,calc(100% - var(--t)/2) 0,100% 50%,calc(100% - var(--t)/2) 100%,calc(var(--t)/2) 100%,0 50%)}
+.sg.v::before,.sg.v .fc{clip-path:polygon(50% 0,100% calc(var(--t)/2),100% calc(100% - var(--t)/2),50% 100%,0 calc(100% - var(--t)/2),0 calc(var(--t)/2))}
+.sg::before{background:#02040b}
+.fl{position:absolute;inset:1px;transform-style:preserve-3d;transition:transform .15s cubic-bezier(.34,1.7,.6,1)}
+.fc{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.fc.off{background:linear-gradient(180deg,#1f2645,#151a31)}
+.fc.on{background:linear-gradient(180deg,#ffd23a,#ff9d0a)}
+.sg.h .fc.on,.sg.h .fl.x{transform:rotateX(180deg)}.sg.v .fc.on,.sg.v .fl.x{transform:rotateY(180deg)}
+.col{display:grid;gap:8px;align-self:center;margin-bottom:14px}
+.col::before,.col::after{content:"";width:4px;height:4px;border-radius:50%;background:#ffb21e}
+.snd{min-height:36px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:0 10px;display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;font-weight:500;color:var(--mut)}
+.snd[aria-pressed=true]{color:var(--warn);border-color:var(--warn)}
+.top{position:sticky;top:0;z-index:15;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding-bottom:14px}
+.topflip{margin-left:auto}
+.brand .cdb .flipbox{--w:30px;--h:54px;--t:7px;gap:16px 22px}
+.brand .cdb .fx-lab b{font-size:15px}.brand .cdb .fx-lab span,.brand .cdb .grp i{color:#ffffffc0}
+.brand .cdb .mod{gap:8px;padding:9px 10px}
+.brand .cdb .snd{background:#ffffff1a;border-color:#ffffff40;color:#fff}
+@media(max-width:1100px){.topflip .fx-lab{display:none}}
+@media(max-width:700px){.topflip{margin-left:0;width:100%}.topflip .flipbox{--w:15px;--h:27px;--t:4px;gap:8px}.topflip .snd span{display:none}.brand .cdb .flipbox{--w:20px;--h:36px;--t:5px}}
 </style>
 </head>
 <body>
@@ -192,5 +223,6 @@ form.f{display:grid;gap:10px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script src="flip.js"></script>
 </body>
 </html>
