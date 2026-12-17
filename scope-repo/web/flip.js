@@ -9,7 +9,7 @@ box.className='flipbox';box.setAttribute('role','timer');
 const dig=()=>`<div class="mdig">${[...SEGS].map(c=>`<div class="ms ${'adg'.includes(c)?'h':'v'} ${c}"><div class="msh"><div class="mfl"><i></i></div></div></div>`).join('')}</div>`;
 let h='<div class="fx-lab"><b>Submission closes in</b><span>7 Jan, 11:59 PM CT · 9:59 AM 8 Jan Dubai</span></div><div class="mech">';
 ['days','hours','min','sec'].forEach((l,gi)=>{if(gi)h+='<div class="mcol" aria-hidden="true"><i></i><i></i></div>';h+=`<div class="mg"><div class="mmod">${dig()}${dig()}</div><span>${l}</span></div>`});
-h+='</div><button class="snd" type="button" aria-pressed="false" title="Mechanical click sounds"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><span>Sound off</span></button>';
+h+='</div><button class="snd" type="button" aria-pressed="false"></button>';
 box.innerHTML=h;
 const FL=[...box.querySelectorAll('.mdig')].map(d=>[...d.querySelectorAll('.mfl')]);
 let AC=null,SND=false,last=0,shown='';
@@ -17,7 +17,8 @@ try{SND=localStorage.getItem('scope-flip-snd')==='1'}catch(e){}
 function click(){if(!SND||!AC||AC.state!=='running')return;const t=AC.currentTime;if(t-last<.014)return;last=t;const n=Math.floor(AC.sampleRate*.035),b=AC.createBuffer(1,n,AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*Math.pow(1-i/n,7);const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1700+Math.random()*700;f.Q.value=1.2;const g=AC.createGain();g.gain.value=.3;s.connect(f).connect(g).connect(AC.destination);s.start(t)}
 box.addEventListener('transitionend',e=>{if(e.propertyName==='transform'&&e.target.classList.contains('mfl'))click()});
 const btn=box.querySelector('.snd');
-function setSnd(){btn.setAttribute('aria-pressed',SND);btn.querySelector('span').textContent=SND?'Sound on':'Sound off'}
+const ICO={on:'<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6a8 8 0 0 1 0 12"/>',off:'<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>'};
+function setSnd(){btn.setAttribute('aria-pressed',SND);btn.setAttribute('aria-label',SND?'Mute clicks':'Unmute clicks');btn.title=SND?'Mute':'Unmute';btn.innerHTML=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SND?ICO.on:ICO.off}</svg>`}
 btn.addEventListener('click',async()=>{SND=!SND;try{if(SND){AC=AC||new (window.AudioContext||window.webkitAudioContext)();await AC.resume()}localStorage.setItem('scope-flip-snd',SND?'1':'0')}catch(e){}setSnd()});
 document.addEventListener('pointerdown',()=>{if(SND&&!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}}},{once:true});
 setSnd();
