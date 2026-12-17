@@ -140,7 +140,7 @@ function joinView(){const taken=new Set(S.D.profiles.map(p=>p.name));return `<di
 const PAGES=()=>[['today','Today'],['team','Team'],['chat','Chat'],['news','News'],...(isLead()?[['leads','Leads']]:[])];
 const TITLES={today:['Today','Your tasks, reminders and reflection'],team:['Team','Progress, plan and activity'],chat:['Chat','Questions, requests and updates for the team'],news:['News','Conrad Challenge updates'],leads:['Leads','Accountability and task assignment']};
 function renderChrome(){const L=left(),pages=PAGES(),overdueMine=mineTasks().filter(late).length,cur=S.tab;
- const link=(k,l)=>`<a href="#${k}" class="${cur===k?'on':''}" data-tip="${l}" ${cur===k?'aria-current="page"':''}>${ico(k)}<span>${l}</span>${k==='today'&&overdueMine?`<span class="badge num">${overdueMine}</span>`:''}${k==='chat'&&k!==cur&&unread()?`<span class="badge num">${unread()}</span>`:''}</a>`;
+ const link=(k,l)=>`<a href="#${k}" class="${cur===k?'on':''}" data-tip="${l}" ${cur===k?'aria-current="page"':''}>${ico(k)}<span>${l}</span>${k==='today'&&overdueMine?`<span class="badge num">${overdueMine}</span>`:''}${k==='chat'&&k!==cur&&unread()?`<span class="badge num${unreadMention()?'':' soft'}">${unreadMention()?'@':unread()}</span>`:''}</a>`;
  const nc=document.documentElement.classList.contains('navc');
  $('#nav').innerHTML=`<div class="logo"><i aria-hidden="true"></i><span>SCOPE</span><button class="kb navt" data-navc aria-label="${nc?'Expand':'Collapse'} sidebar" title="${nc?'Expand':'Collapse'} sidebar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button></div>${pages.map(([k,l])=>link(k,l)).join('')}<div class="foot"><button class="me" data-profile aria-haspopup="menu" data-tip="${esc(S.me.name)}"><span class="av">${esc(S.me.name[0])}</span><span class="t"><b>${esc(S.me.name)}</b><span>${esc(ROLE_SHORT[S.me.name]||'')}${isLead()?' · Lead':''}</span></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5-5 5 5"/></svg></button></div>`;
  $('#tabbar').innerHTML=pages.map(([k,l])=>link(k,l)).join('');
@@ -158,7 +158,7 @@ function render(){
  $('#app').innerHTML=err+(S.tab==='team'?pageTeam():S.tab==='chat'?pageChat():S.tab==='news'?pageNews():S.tab==='leads'?pageLeads():pageToday());
  if(S.anim){for(const el of [$('#app'),$('#top')]){el.classList.remove('pg');void el.offsetWidth;el.classList.add('pg')}S.anim=false}
  animBars();if(S.just){const j=S.just;setTimeout(()=>{if(S.just===j)S.just=null},1200)}
- window.mountFlip&&mountFlip();
+ window.mountFlip&&mountFlip();if(S.tab==='chat')afterChat();
  if(S.keep){window.scrollTo(0,y);S.keep=false}}
 function animBars(){S.bw=S.bw||{};document.querySelectorAll('.bar i[data-k]').forEach(el=>{const k=el.dataset.k,to=el.style.width,from=S.bw[k];S.bw[k]=to;if(from==null||from===to)return;el.style.transition='none';el.style.width=from;void el.offsetWidth;el.style.transition='';el.style.width=to})}
 
@@ -192,7 +192,7 @@ async function enablePush(){try{const reg=await navigator.serviceWorker.register
 async function checkPush(){try{if(!('serviceWorker' in navigator))return;const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();S.pushOn=!!sub&&Notification.permission==='granted';render()}catch(e){}}
 
 /* events */
-document.addEventListener('click',async e=>{if(!e.target.closest('.pop')&&!e.target.closest('[data-tmenu],[data-profile],[data-nmenu]'))closePop();const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+document.addEventListener('click',async e=>{if(!e.target.closest('.pop')&&!e.target.closest('[data-tmenu],[data-profile],[data-nmenu],[data-mmenu]'))closePop();const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(b.closest('.pop'))closePop();
  if(d.close!=null){closeModal();return}
  if(d.open){taskModal(d.open);return}
@@ -205,9 +205,17 @@ document.addEventListener('click',async e=>{if(!e.target.closest('.pop')&&!e.tar
  if(d.notif!=null){modal('Notifications',pushBanner(true)||'<p>Notifications are on for this device.</p>','<button class="btn" data-close>Close</button>');return}
  if(d.newtask!=null){taskForm();return}
  if(d.newnews!=null){newsForm();return}
- if(d.thread!=null){S.thread=d.thread||null;if(d.go&&S.tab!=='chat'){location.hash='chat';return}render();scrollTo(0,0);return}
- if(d.ctab){S.ctab=d.ctab;S.thread=null;render();return}
- if(d.pdel){if(!confirm('Delete this post? Replies to it are deleted too.'))return;const r=await sb().from('posts').delete().eq('id',d.pdel);if(r.error){toast(r.error.message);return}if(S.thread===d.pdel)S.thread=null;await loadPosts();render();return}
+ if(d.chan&&!d.go){S.chanSel=d.chan;S.thread=null;render();return}
+ if(d.chan&&d.go){S.chanSel=d.chan;S.thread=null;if(S.tab!=='chat'){location.hash='chat';return}render();return}
+ if(d.thread!=null){S.thread=d.thread||null;render();return}
+ if(d.mmenu){const p=POSTS().find(x=>x.id===d.mmenu);if(!p)return;if($('.pop')&&$('.pop').dataset.for===d.mmenu){closePop();return}
+  pop(b,[...(p.parent_id?[]:[`<button data-thread="${esc(p.id)}">Reply in thread</button>`]),...(p.body?[`<button data-copy="${esc(p.id)}">Copy text</button>`]:[]),...(p.author===S.me?.name||isLead()?[`<hr><button class="bad" data-pdel="${esc(p.id)}">Delete message</button>`]:[])]);$('.pop').dataset.for=d.mmenu;return}
+ if(d.copy){closePop();const p=POSTS().find(x=>x.id===d.copy);try{await navigator.clipboard.writeText(p.body);toast('Copied')}catch(err){toast('Couldn\'t copy')}return}
+ if(d.pdel){closePop();const p=POSTS().find(x=>x.id===d.pdel);if(!confirm(p&&!p.parent_id&&replies(p.id).length?'Delete this message and its thread?':'Delete this message?'))return;const r=await sb().from('posts').delete().eq('id',d.pdel);if(r.error){toast(r.error.message);return}if(S.thread===d.pdel)S.thread=null;await loadPosts();if(!$('#tmsgs')&&S.thread===null)render();return}
+ if(d.attach){const inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.onchange=()=>{S.pend=S.pend||{};S.pend[d.attach]=[...(S.pend[d.attach]||[]),...inp.files].slice(0,6);const f=$('#cmp-'+d.attach);f.querySelector('.cpend').innerHTML=S.pend[d.attach].map((x,i)=>`<span class="pchip">${esc(x.name)}<button type="button" data-unpend="${d.attach}:${i}" aria-label="Remove ${esc(x.name)}">×</button></span>`).join('');f.querySelector('textarea').focus()};inp.click();return}
+ if(d.unpend){const [kd,ix]=d.unpend.split(':');S.pend[kd].splice(+ix,1);b.closest('.pchip').remove();$('#cmp-'+kd).querySelectorAll('[data-unpend]').forEach((x,i)=>x.dataset.unpend=kd+':'+i);return}
+ if(d.at){const ta=$('#cmp-'+d.at+' textarea');const p=ta.selectionStart,v=ta.value,pre=p&&!/\s/.test(v[p-1])?' @':'@';ta.value=v.slice(0,p)+pre+v.slice(p);ta.setSelectionRange(p+pre.length,p+pre.length);ta.focus();showMentions(ta);return}
+ if(d.pick){const ta=b.closest('.cmp').querySelector('textarea');pickMention(ta,d.pick);return}
  if(d.wf){S.wf=d.wf;S.wn=12;render();return}
  if(d.wmore!==undefined){S.wn=(S.wn||12)+12;$('#wlist').innerHTML=wList();return}
  if(d.ws){S.ws=d.ws;S.wn=12;render();return}
@@ -233,7 +241,7 @@ document.addEventListener('click',async e=>{if(!e.target.closest('.pop')&&!e.tar
 document.addEventListener('change',e=>{const s=e.target;if(s.closest&&s.closest('#cdf')&&window.flipSettings){flipSettings.set({size:(document.querySelector('[name=cds]:checked')||{}).value||'m',min:$('#cd-min').checked,sec:$('#cd-sec').checked});if(s.id==='cd-min'&&!s.checked)$('#cd-sec').checked=false;if(s.id==='cd-sec'&&s.checked)$('#cd-min').checked=true;return}if(s.id==='nw-i'){const f=s.files[0];$('#nw-prev').innerHTML=f?`<img src="${URL.createObjectURL(f)}" alt="">`:'';return}if(s.dataset.fwho!=null){S.fWho=s.value;S.keep=true;render()}if(s.dataset.fstatus!=null){S.fStatus=s.value;S.keep=true;render()}});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,v=s=>$(s).value.trim();
  if(f.id==='authf'){const em=v('#au-e'),pw=$('#au-p').value;const btn=f.querySelector('button');btn.disabled=true;const r=S.authMode==='up'?await sb().auth.signUp({email:em,password:pw}):await sb().auth.signInWithPassword({email:em,password:pw});btn.disabled=false;if(r.error)toast(/signups? not allowed/i.test(r.error.message)?'New accounts are switched off in Supabase. Ask a lead to turn sign-ups on.':/invalid login/i.test(r.error.message)?'Wrong email or password. New here? Use Create account.':r.error.message);else if(S.authMode==='up'&&!r.data.session)toast('Check your email to confirm, then sign in');return}
- if(f.id==='postf'||f.id==='replyf'){const ta=f.querySelector('textarea'),body=ta.value.trim();if(!body)return;const btn=f.querySelector('button');btn.disabled=true;const row={body};if(f.id==='replyf')row.parent_id=S.thread;const r=await sb().from('posts').insert(row);btn.disabled=false;if(r.error){toast(r.error.message);return}ta.value='';await loadPosts();return}
+ if(f.classList.contains('cmp')){await sendMsg(f);return}
  if(f.id==='remf'){await run(sb().from('reminders').insert({text:v('#rem-t'),remind_at:new Date($('#rem-w').value).toISOString()}),'Reminder set')}
  if(f.id==='reff'){await run(sb().from('reflections').insert({did:v('#rf-did'),next:v('#rf-next')||null}),'Reflection saved')}
  if(f.id==='taskf'){const ok=await run(sb().from('tasks').insert({title:v('#tk-t'),assignee:$('#tk-w').value,due:$('#tk-d').value||null,notes:v('#tk-n')||null}),'Task assigned. They\'ll get a notification.');if(ok)closeModal()}
@@ -245,43 +253,85 @@ window.addEventListener('hashchange',()=>{S.tab=location.hash.slice(1)||'today';
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 setInterval(()=>{if(!document.hidden)load()},60000);
 
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&e.target.closest&&e.target.closest('.compose')){e.preventDefault();e.target.form.requestSubmit()}});
-document.addEventListener('input',e=>{if(e.target.id==='wq'){S.wq=e.target.value;S.wn=12;const l=$('#wlist');if(l)l.innerHTML=wList()}});
+document.addEventListener('keydown',e=>{const ta=e.target;if(!ta.closest||!ta.closest('.cmp')||ta.tagName!=='TEXTAREA')return;const pop=ta.closest('.cmp').querySelector('.mpop');
+ if(!pop.hidden){const items=[...pop.querySelectorAll('button')];let i=+pop.dataset.i||0;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();i=(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;pop.dataset.i=i;items.forEach((x,k)=>x.classList.toggle('on',k===i));return}
+  if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();pickMention(ta,items[i].dataset.pick);return}
+  if(e.key==='Escape'){pop.hidden=true;return}}
+ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();ta.form.requestSubmit()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.tagName==='TEXTAREA'&&t.closest&&t.closest('.cmp')){const f=t.closest('.cmp');S.draft=S.draft||{};S.draft[f.dataset.kind+(S.chanSel||'general')]=t.value;grow(t);t.closest('.cmp').querySelector('.mpop').dataset.i='';showMentions(t);return}if(e.target.id==='wq'){S.wq=e.target.value;S.wn=12;const l=$('#wlist');if(l)l.innerHTML=wList()}});
 document.addEventListener('toggle',e=>{const el=e.target;if(el&&el.dataset&&el.dataset.ck){if(colOpen(el.dataset.ck,null)===el.open)return;S.col[el.dataset.ck]=el.open;saveCol()}},true);
 
 /* chat */
+const CHANS=[['general','General','Anything for the whole team'],['software','Software','App, pipeline and dashboard'],['algorithm','Algorithm','Optimisation model and testing'],['cad','CAD','Drone model and hardware'],['business','Business','Brief, research and registration']];
+const chName=k=>(CHANS.find(c=>c[0]===k)||CHANS[0])[1];
 const POSTS=()=>S.D.posts||[];
-const linkify=s=>esc(s).replace(/https:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/\n/g,'<br>');
-const seenAt=()=>lsGet('scope-chat-seen')||'1970';
-const unread=()=>POSTS().filter(p=>p.author!==S.me?.name&&p.created_at>seenAt()).length;
-const replyCount=id=>POSTS().filter(p=>p.parent_id===id).length;
+const MENTIONABLE=()=>[...ROSTER,'team'];
+const seenMap=()=>{try{return JSON.parse(lsGet('scope-chat-seen2')||'{}')}catch(e){return {}}};
+const markSeen=c=>{const m=seenMap();m[c]=new Date().toISOString();lsSet('scope-chat-seen2',JSON.stringify(m))};
+const mentionsMe=p=>new RegExp('@('+S.me?.name+'|team|everyone)\\b','i').test(p.body||'');
+const unreadIn=c=>{const s=seenMap()[c]||'1970';return POSTS().filter(p=>(p.channel||'general')===c&&p.author!==S.me?.name&&p.created_at>s)};
+const unread=()=>CHANS.reduce((n,c)=>n+unreadIn(c[0]).length,0);
+const unreadMention=()=>CHANS.some(c=>unreadIn(c[0]).some(mentionsMe));
+const hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const dayLabel=t=>{const d=ds(new Date(t)),T=today();return d===T?'Today':d===addD(T,-1)?'Yesterday':new Date(t).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})};
+function fmtMsg(s){return esc(s).replace(/https:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`)
+ .replace(/(^|[\s(])@(\w+)/g,(m,pre,n)=>{const ok=MENTIONABLE().find(x=>x.toLowerCase()===n.toLowerCase())||/^everyone$/i.test(n);return ok?`${pre}<span class="mention${/^(team|everyone)$/i.test(n)||n.toLowerCase()===S.me?.name.toLowerCase()?' self':''}">@${esc(ok===true?n:ok)}</span>`:m}).replace(/\n/g,'<br>')}
+const fsize=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+function fileHtml(f){const u=safe(f.url);if(!u)return '';return /^image\//.test(f.type||'')?`<a class="mimg" href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="${esc(f.name)}" loading="lazy"></a>`:`<a class="mfile" href="${esc(u)}" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span><b>${esc(f.name)}</b><span class="mut">${f.size?fsize(f.size):'File'}</span></span></a>`}
 const RICO='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H9l-4.2 3.6c-.3.3-.8 0-.8-.4z"/></svg>';
-function postCard(p,o={}){const mine=p.author===S.me?.name,par=p.parent_id&&POSTS().find(x=>x.id===p.parent_id),n=replyCount(p.id);
- return `<article class="post${o.big?' big':''}"><span class="av">${esc(p.author[0])}</span><div class="pb"><div class="ph2"><b>${esc(p.author)}</b><span class="mut">${esc(ROLE_SHORT[p.author]||'')}</span><span class="mut">· ${esc(ago(p.created_at))}</span>${mine||isLead()?`<button class="kb pdel" data-pdel="${esc(p.id)}" aria-label="Delete post" title="Delete"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>`:''}</div>
- ${o.ctx&&par?`<button class="rto" data-thread="${esc(par.id)}">Replying to <b>${esc(par.author)}</b>: ${esc(par.body.slice(0,80))}${par.body.length>80?'…':''}</button>`:''}
- <div class="ptext">${linkify(p.body)}</div>
- ${p.parent_id||o.big?'':`<div class="pfoot"><button class="pact" data-thread="${esc(p.id)}">${RICO}<span>${n?n+(n===1?' reply':' replies'):'Reply'}</span></button></div>`}</div></article>`}
-function composer(id,ph,btn){return `<form class="compose" id="${id}"><span class="av">${esc(S.me.name[0])}</span><div class="cb"><textarea name="b" rows="2" maxlength="2000" placeholder="${ph}" aria-label="${ph}" required></textarea><div class="cf"><span class="mut hint">Ctrl + Enter to send</span><button class="btn pri sm">${btn}</button></div></div></form>`}
-function chatList(){const P=POSTS();
- if(S.thread){const p=P.find(x=>x.id===S.thread);if(!p)return '<div class="empty sm">This post was deleted.</div>';
-  const r=P.filter(x=>x.parent_id===p.id).sort((x,y)=>x.created_at.localeCompare(y.created_at));
-  return postCard(p,{big:true})+`<div class="rhead">${r.length?r.length+(r.length===1?' reply':' replies'):'No replies yet'}</div>`+r.map(x=>postCard(x)).join('')}
- if((S.ctab||'posts')==='replies'){const r=P.filter(x=>x.parent_id).sort((x,y)=>y.created_at.localeCompare(x.created_at));
-  return r.length?r.map(x=>postCard(x,{ctx:true})).join(''):'<div class="empty sm">No replies yet.</div>'}
- const t=P.filter(x=>!x.parent_id).sort((x,y)=>y.created_at.localeCompare(x.created_at));
- return t.length?t.map(x=>postCard(x)).join(''):'<div class="empty sm">No posts yet. Ask the team something.</div>'}
-function pageChat(){lsSet('scope-chat-seen',new Date().toISOString());const tab=S.ctab||'posts';
- if(S.thread)return `<div class="chat"><button class="btn ghost sm back" data-thread="">← All posts</button><section class="card">${'<div id="plist">'+chatList()+'</div>'}${POSTS().some(x=>x.id===S.thread)?composer('replyf','Write a reply','Reply'):''}</section></div>`;
- return `<div class="chat"><section class="card">${composer('postf','Ask the team something','Post')}</section>
- <div class="ctabs" role="tablist"><button role="tab" class="${tab==='posts'?'on':''}" aria-selected="${tab==='posts'}" data-ctab="posts">Posts</button><button role="tab" class="${tab==='replies'?'on':''}" aria-selected="${tab==='replies'}" data-ctab="replies">Replies</button></div>
- <section class="card plist" id="plist">${chatList()}</section></div>`}
-function chatCard(){const t=POSTS().filter(x=>!x.parent_id).sort((x,y)=>y.created_at.localeCompare(x.created_at)).slice(0,3);
- return `<header><h2>Team chat</h2><a class="btn ghost sm" href="#chat">Open chat</a></header>${t.length?t.map(x=>`<button class="cmini" data-thread="${esc(x.id)}" data-go="chat"><span class="av">${esc(x.author[0])}</span><span><span class="cmh"><b>${esc(x.author)}</b> <span class="mut">· ${esc(ago(x.created_at))}</span></span><span class="ell2">${esc(x.body)}</span>${replyCount(x.id)?`<span class="mut sm2">${replyCount(x.id)} ${replyCount(x.id)===1?'reply':'replies'}</span>`:''}</span></button>`).join(''):'<div class="empty sm">No posts yet. <a href="#chat">Ask the team something</a>.</div>'}`}
-async function loadPosts(){if(!S.sb)return;const r=await sb().from('posts').select('id,author,body,parent_id,created_at').order('created_at',{ascending:false}).limit(500);if(r.error||!S.D)return;S.D.posts=r.data||[];refreshChat()}
+const replies=id=>POSTS().filter(p=>p.parent_id===id).sort((x,y)=>x.created_at.localeCompare(y.created_at));
+function msgHtml(p,prev,ctx){const cont=prev&&prev.author===p.author&&ds(new Date(prev.created_at))===ds(new Date(p.created_at))&&new Date(p.created_at)-new Date(prev.created_at)<5*6e4;
+ const r=ctx==='main'?replies(p.id):[];
+ return `<div class="msg${cont?' cont':''}${mentionsMe(p)&&p.author!==S.me?.name?' hit':''}" id="m-${esc(p.id)}">
+ <div class="mg">${cont?`<span class="mt">${esc(hm(p.created_at))}</span>`:`<span class="av">${esc(p.author[0])}</span>`}</div>
+ <div class="mb">${cont?'':`<div class="mh"><b>${esc(p.author)}</b><span class="mut">${esc(hm(p.created_at))}</span></div>`}
+ ${p.body?`<div class="mtext">${fmtMsg(p.body)}</div>`:''}${(p.files||[]).length?`<div class="mfiles">${p.files.map(fileHtml).join('')}</div>`:''}
+ ${r.length?`<button class="tlink" data-thread="${esc(p.id)}">${RICO}<b>${r.length} ${r.length===1?'reply':'replies'}</b><span class="mut">Last reply ${esc(ago(r[r.length-1].created_at))}</span></button>`:''}</div>
+ <div class="macts">${ctx==='main'?`<button class="kb" data-thread="${esc(p.id)}" aria-label="Reply in thread" title="Reply in thread">${RICO}</button>`:''}<button class="kb" data-mmenu="${esc(p.id)}" aria-label="More actions" title="More">⋯</button></div></div>`}
+function msgList(){const c=S.chanSel||'general',L=POSTS().filter(p=>!p.parent_id&&(p.channel||'general')===c).sort((x,y)=>x.created_at.localeCompare(y.created_at));
+ if(!L.length)return `<div class="cempty"><span class="chash">#</span><b>This is the start of #${esc(chName(c))}</b><span class="mut">${esc((CHANS.find(x=>x[0]===c)||CHANS[0])[2])}. Type @ to mention someone.</span></div>`;
+ let out='',day='';L.forEach((p,i)=>{const d=ds(new Date(p.created_at));if(d!==day){out+=`<div class="dsep"><span>${esc(dayLabel(p.created_at))}</span></div>`;day=d;out+=msgHtml(p,null,'main')}else out+=msgHtml(p,L[i-1],'main')});return out}
+function threadList(){const p=POSTS().find(x=>x.id===S.thread);if(!p)return '<div class="cempty"><span class="mut">This message was deleted.</span></div>';const r=replies(p.id);
+ return msgHtml(p,null,'thread')+`<div class="tsep"><span>${r.length?r.length+(r.length===1?' reply':' replies'):'No replies yet'}</span></div>`+r.map((x,i)=>msgHtml(x,r[i-1],'thread')).join('')}
+function chanList(){const c=S.chanSel||'general';return CHANS.map(([k,l])=>{const u=k===c?[]:unreadIn(k),at=u.some(mentionsMe);return `<button class="chn${k===c?' on':''}${u.length?' un':''}" data-chan="${k}" aria-current="${k===c}"><span class="hash">#</span><span class="cn">${esc(l)}</span>${u.length?`<span class="cdot${at?' at':''} num">${at?'@':u.length}</span>`:''}</button>`}).join('')}
+function cmp(kind){const c=S.chanSel||'general';return `<form class="cmp" data-kind="${kind}" id="cmp-${kind}"><div class="mpop" hidden></div><div class="cpend">${(S.pend?.[kind]||[]).map((f,i)=>`<span class="pchip">${esc(f.name)}<button type="button" data-unpend="${kind}:${i}" aria-label="Remove ${esc(f.name)}">×</button></span>`).join('')}</div>
+ <textarea rows="1" maxlength="2000" placeholder="${kind==='thread'?'Reply in thread':'Message #'+esc(chName(c))}" aria-label="${kind==='thread'?'Reply in thread':'Message #'+esc(chName(c))}">${esc(S.draft?.[kind+c]||'')}</textarea>
+ <div class="cbar"><button type="button" class="kb" data-attach="${kind}" aria-label="Attach files" title="Attach files"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 11.5-8.4 8.4a5 5 0 0 1-7.1-7.1l8.4-8.4a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg></button><button type="button" class="kb" data-at="${kind}" aria-label="Mention someone" title="Mention someone"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></button><span class="hint mut">Enter to send · Shift + Enter for a new line</span><button class="send" aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button></div></form>`}
+function pageChat(){const c=S.chanSel||'general';markSeen(c);const meta=CHANS.find(x=>x[0]===c)||CHANS[0];
+ return `<div class="chatw${S.thread?' tho':''}" id="chatw"><nav class="chans" id="chans" aria-label="Channels"><div class="chh">Channels</div>${chanList()}</nav>
+ <section class="conv"><header class="convh"><span class="chash">#</span><div><b>${esc(meta[1])}</b><span class="mut">${esc(meta[2])}</span></div><span class="mut mem">${ROSTER.length} members</span></header>
+ <div class="msgs" id="msgs">${msgList()}</div>${cmp('main')}</section>
+ ${S.thread?`<section class="thread" aria-label="Thread"><header class="convh"><div><b>Thread</b><span class="mut">#${esc(meta[1])}</span></div><button class="kb" data-thread="" aria-label="Close thread" title="Close thread"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div class="msgs" id="tmsgs">${threadList()}</div>${POSTS().some(x=>x.id===S.thread)?cmp('thread'):''}</section>`:''}</div>`}
+function sizeChat(){const w=$('#chatw');if(!w)return;const top=w.getBoundingClientRect().top+scrollY,tb=$('#tabbar'),tbh=tb&&getComputedStyle(tb).display!=='none'?tb.offsetHeight:0;w.style.height=Math.max(360,innerHeight-top-tbh-16)+'px'}
+function toBottom(id,force){const el=$('#'+id);if(!el)return;if(force||el.scrollHeight-el.scrollTop-el.clientHeight<160)el.scrollTop=el.scrollHeight}
+function afterChat(){sizeChat();toBottom('msgs',true);toBottom('tmsgs',true)}
+function chatCard(){const t=POSTS().filter(x=>!x.parent_id).sort((x,y)=>y.created_at.localeCompare(x.created_at)).slice(0,4);
+ return `<header><h2>Team chat</h2><a class="btn ghost sm" href="#chat">Open chat</a></header>${t.length?t.map(x=>`<button class="cmini" data-chan="${esc(x.channel||'general')}" data-go="1"><span class="av">${esc(x.author[0])}</span><span><span class="cmh"><b>${esc(x.author)}</b> <span class="mut">in #${esc(chName(x.channel))} · ${esc(ago(x.created_at))}</span></span><span class="ell2">${esc(x.body||'Sent a file')}</span></span></button>`).join(''):'<div class="empty sm">No messages yet. <a href="#chat">Say hello</a>.</div>'}`}
+async function loadPosts(){if(!S.sb)return;const r=await sb().from('posts').select('id,author,body,parent_id,channel,files,created_at').order('created_at',{ascending:false}).limit(800);if(r.error||!S.D)return;S.D.posts=r.data||[];refreshChat()}
 function refreshChat(){if(!S.me||!S.D)return;renderChrome();
- if(S.tab==='chat'){lsSet('scope-chat-seen',new Date().toISOString());const l=$('#plist');if(l){l.innerHTML=chatList();renderChrome()}else render()}
+ if(S.tab==='chat'&&$('#chatw')){markSeen(S.chanSel||'general');const m=$('#msgs');if(m){m.innerHTML=msgList();toBottom('msgs')}const t=$('#tmsgs');if(t){t.innerHTML=threadList();toBottom('tmsgs')}const ch=$('#chans');if(ch)ch.innerHTML='<div class="chh">Channels</div>'+chanList();renderChrome()}
  else if(S.tab==='team'){const c=$('#chatcard');if(c)c.innerHTML=chatCard()}}
 function watchPosts(){if(S.chan||!S.sb||!sb().channel)return;try{S.chan=sb().channel('posts-feed').on('postgres_changes',{event:'*',schema:'public',table:'posts'},()=>loadPosts()).subscribe()}catch(e){}}
+async function sendMsg(form){const kind=form.dataset.kind,c=S.chanSel||'general',ta=form.querySelector('textarea'),body=ta.value.trim(),files=S.pend?.[kind]||[];if(!body&&!files.length)return;
+ const btn=form.querySelector('.send');btn.disabled=true;const up=[];
+ for(const f of files){if(f.size>25*1024*1024){toast(f.name+' is over 25 MB. Share a Drive link instead.');btn.disabled=false;return}
+  const path=`chat/${Date.now()}-${Math.random().toString(36).slice(2,7)}-${f.name.replace(/[^\w.\-]+/g,'_')}`;const r=await sb().storage.from('work').upload(path,f);if(r.error){toast('Upload failed: '+r.error.message);btn.disabled=false;return}
+  up.push({name:f.name,type:f.type||'',size:f.size,url:sb().storage.from('work').getPublicUrl(path).data.publicUrl})}
+ const row={body,channel:c,files:up};if(kind==='thread')row.parent_id=S.thread;
+ const r=await sb().from('posts').insert(row);btn.disabled=false;if(r.error){toast(r.error.message);return}
+ ta.value='';ta.style.height='';if(S.draft)delete S.draft[kind+c];if(S.pend)S.pend[kind]=[];form.querySelector('.cpend').innerHTML='';await loadPosts();toBottom(kind==='thread'?'tmsgs':'msgs',true)}
+/* @mention suggestions */
+function mentionCtx(ta){const v=ta.value.slice(0,ta.selectionStart),m=/(^|\s)@(\w*)$/.exec(v);return m?{q:m[2].toLowerCase(),start:ta.selectionStart-m[2].length-1}:null}
+function showMentions(ta){const form=ta.closest('.cmp'),pop=form.querySelector('.mpop'),ctx=mentionCtx(ta);
+ const opts=ctx?MENTIONABLE().filter(n=>n.toLowerCase().startsWith(ctx.q)&&n!==S.me?.name):[];
+ if(!ctx||!opts.length){pop.hidden=true;pop.dataset.i='';return}
+ const i=Math.min(+pop.dataset.i||0,opts.length-1);pop.dataset.i=i;
+ pop.innerHTML=opts.map((n,k)=>`<button type="button" class="${k===i?'on':''}" data-pick="${esc(n)}"><span class="av">${n==='team'?'★':esc(n[0])}</span><b>${n==='team'?'team':esc(n)}</b><span class="mut">${n==='team'?'Notify everyone':esc(ROLE_SHORT[n]||'')}</span></button>`).join('');pop.hidden=false}
+function pickMention(ta,name){const ctx=mentionCtx(ta);if(!ctx)return;const v=ta.value;ta.value=v.slice(0,ctx.start)+'@'+name+' '+v.slice(ta.selectionStart);const pos=ctx.start+name.length+2;ta.setSelectionRange(pos,pos);ta.focus();ta.closest('.cmp').querySelector('.mpop').hidden=true}
+function grow(ta){ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,180)+'px'}
+addEventListener('resize',()=>{if(S.tab==='chat')sizeChat()});
+
 
 /* boot */
 if(window.supabase&&C.SUPABASE_URL&&!C.SUPABASE_URL.startsWith('__')){

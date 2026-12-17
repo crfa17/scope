@@ -47,7 +47,28 @@ Deno.serve(async (req) => {
   const { data: news } = await sb.from("news").select("*").eq("notified", false);
   for (const n of news ?? []) { await push(all, "Conrad news", n.title, "news-" + n.id); await sb.from("news").update({ notified: true }).eq("id", n.id); }
 
-  // 5. morning digest, once a day
+  // 5. chat: @mentions and thread replies
+  const { data: posts } = await sb.from("posts").select("id,author,body,parent_id,channel").eq("notified", false);
+  const CH: Record<string, string> = { general: "General", software: "Software", algorithm: "Algorithm", cad: "CAD", business: "Business" };
+  for (const p of posts ?? []) {
+    const notify = new Set<string>();
+    const mentioned = [...p.body.matchAll(/@(\w+)/g)].map((m) => m[1].toLowerCase());
+    if (mentioned.some((m) => m === "team" || m === "everyone")) all.forEach((id) => notify.add(id));
+    for (const pr of profiles ?? []) if (mentioned.includes(pr.name.toLowerCase())) notify.add(pr.id);
+    const me = byName.get(p.author)?.id;
+    const where = "#" + (CH[p.channel] ?? "General");
+    const text = p.body.length > 140 ? p.body.slice(0, 137) + "..." : p.body || "Sent a file";
+    if (me) notify.delete(me);
+    if (notify.size) await push([...notify], `${p.author} mentioned you in ${where}`, text, "chat-" + p.id);
+    if (p.parent_id) {
+      const { data: thread } = await sb.from("posts").select("author").or(`id.eq.${p.parent_id},parent_id.eq.${p.parent_id}`);
+      const others = [...new Set((thread ?? []).map((t) => byName.get(t.author)?.id).filter((id): id is string => !!id && id !== me && !notify.has(id)))];
+      if (others.length) await push(others, `${p.author} replied in a thread in ${where}`, text, "chat-" + p.id);
+    }
+    await sb.from("posts").update({ notified: true }).eq("id", p.id);
+  }
+
+  // 6. morning digest, once a day
   const now = new Date();
   const dubaiDate = new Date(now.getTime() + 4 * 3600e3).toISOString().slice(0, 10);
   const { data: st } = await sb.from("notify_state").select("v").eq("k", "digest").maybeSingle();
