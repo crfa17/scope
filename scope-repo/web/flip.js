@@ -9,7 +9,7 @@ box.className='flipbox';box.setAttribute('role','timer');
 const dig=()=>`<div class="mdig">${[...SEGS].map(c=>`<div class="ms ${'adg'.includes(c)?'h':'v'} ${c}"><div class="msh"><div class="mfl"><i></i></div></div></div>`).join('')}</div>`;
 let h='<div class="fx-lab"><b>Submission closes in</b><span>7 Jan, 11:59 PM CT · 9:59 AM 8 Jan Dubai</span></div><div class="mech">';
 ['days','hours','min','sec'].forEach((l,gi)=>{if(gi)h+=`<div class="mcol u-${l}" aria-hidden="true"><i></i><i></i></div>`;h+=`<div class="mg u-${l}"><div class="mmod">${dig()}${dig()}</div><span>${l}</span></div>`});
-h+='</div><button class="snd" type="button" aria-pressed="false"></button>';
+h+='</div><div class="cdbtns"><button class="snd" type="button" aria-pressed="false"></button><button class="snd thm" type="button"></button></div>';
 box.innerHTML=h;
 const FL=[...box.querySelectorAll('.mdig')].map(d=>[...d.querySelectorAll('.mfl')]);
 let AC=null,SND=false,last=0,shown='';
@@ -22,6 +22,11 @@ function setSnd(){btn.setAttribute('aria-pressed',SND);btn.setAttribute('aria-la
 btn.addEventListener('click',async()=>{SND=!SND;try{if(SND){AC=AC||new (window.AudioContext||window.webkitAudioContext)();await AC.resume()}localStorage.setItem('scope-flip-snd',SND?'1':'0')}catch(e){}setSnd()});
 document.addEventListener('pointerdown',()=>{if(SND&&!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}}},{once:true});
 setSnd();
+const tb=box.querySelector('.thm');
+const TI={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'};
+function setThm(){const dark=document.documentElement.dataset.theme==='dark';tb.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');tb.title=dark?'Light mode':'Dark mode';tb.innerHTML=`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${dark?TI.sun:TI.moon}</svg>`}
+tb.addEventListener('click',()=>{const r=document.documentElement,t=r.dataset.theme==='dark'?'light':'dark';r.classList.add('nt');r.dataset.theme=t;try{localStorage.setItem('scope-theme',t)}catch(e){}document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=t==='dark'?'#0b0d12':'#f6f7f9');setThm();requestAnimationFrame(()=>requestAnimationFrame(()=>r.classList.remove('nt')))});
+setThm();
 const DEF={size:'m',min:true,sec:true};
 function getCfg(){try{return {...DEF,...JSON.parse(localStorage.getItem('scope-cd')||'{}')}}catch(e){return {...DEF}}}
 function applyCfg(c){box.dataset.size=c.size;box.classList.toggle('nomin',!c.min);box.classList.toggle('nosec',!c.sec||!c.min)}
