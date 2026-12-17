@@ -1,19 +1,21 @@
-/* SCOPE flip-segment countdown. One persistent element, moved into whichever [data-flip-slot] is on screen. */
+/* SCOPE mechanical seven-segment countdown.
+   One persistent element. Signed in, it lives in #cdslot and never moves; on the sign-in page it sits in the brand panel. */
 {
 const DEADLINE=Date.UTC(2027,0,8,5,59,0);
 const SEGS='abcdefg',NUM=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg'];
 const p2=n=>String(n).padStart(2,'0');
 const box=document.createElement('div');
 box.className='flipbox';box.setAttribute('role','timer');
-let h='<div class="fx-lab"><b>Submission closes in</b><span>7 Jan, 11:59 PM CT · 9:59 AM 8 Jan Dubai</span></div><div class="flip">';
-[['days'],['hours'],['min'],['sec']].forEach(([l],gi)=>{if(gi)h+='<div class="col" aria-hidden="true"></div>';h+=`<div class="grp"><div class="mod">${[0,1].map(()=>`<div class="dig">${[...SEGS].map(c=>`<div class="sg ${'adg'.includes(c)?'h':'v'} ${c}"><div class="fl"><div class="fc off"></div><div class="fc on"></div></div></div>`).join('')}</div>`).join('')}</div><i>${l}</i></div>`});
-h+='</div><button class="snd" type="button" aria-pressed="false" title="Flip sounds"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><span>Sound off</span></button>';
+const dig=()=>`<div class="mdig">${[...SEGS].map(c=>`<div class="ms ${'adg'.includes(c)?'h':'v'} ${c}"><div class="msh"><div class="mfl"><i></i></div></div></div>`).join('')}</div>`;
+let h='<div class="fx-lab"><b>Submission closes in</b><span>7 Jan, 11:59 PM CT · 9:59 AM 8 Jan Dubai</span></div><div class="mech">';
+['days','hours','min','sec'].forEach((l,gi)=>{if(gi)h+='<div class="mcol" aria-hidden="true"><i></i><i></i></div>';h+=`<div class="mg"><div class="mmod">${dig()}${dig()}</div><span>${l}</span></div>`});
+h+='</div><button class="snd" type="button" aria-pressed="false" title="Mechanical click sounds"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><span>Sound off</span></button>';
 box.innerHTML=h;
-const FL=[...box.querySelectorAll('.dig')].map(d=>[...d.querySelectorAll('.fl')]);
+const FL=[...box.querySelectorAll('.mdig')].map(d=>[...d.querySelectorAll('.mfl')]);
 let AC=null,SND=false,last=0,shown='';
 try{SND=localStorage.getItem('scope-flip-snd')==='1'}catch(e){}
-function click(){if(!SND||!AC||AC.state!=='running')return;const t=AC.currentTime;if(t-last<.012)return;last=t;const n=Math.floor(AC.sampleRate*.03),b=AC.createBuffer(1,n,AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*Math.pow(1-i/n,6);const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=2200+Math.random()*900;f.Q.value=1.4;const g=AC.createGain();g.gain.value=.35;s.connect(f).connect(g).connect(AC.destination);s.start(t)}
-box.addEventListener('transitionend',e=>{if(e.propertyName==='transform'&&e.target.classList.contains('fl'))click()});
+function click(){if(!SND||!AC||AC.state!=='running')return;const t=AC.currentTime;if(t-last<.014)return;last=t;const n=Math.floor(AC.sampleRate*.035),b=AC.createBuffer(1,n,AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*Math.pow(1-i/n,7);const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1700+Math.random()*700;f.Q.value=1.2;const g=AC.createGain();g.gain.value=.3;s.connect(f).connect(g).connect(AC.destination);s.start(t)}
+box.addEventListener('transitionend',e=>{if(e.propertyName==='transform'&&e.target.classList.contains('mfl'))click()});
 const btn=box.querySelector('.snd');
 function setSnd(){btn.setAttribute('aria-pressed',SND);btn.querySelector('span').textContent=SND?'Sound on':'Sound off'}
 btn.addEventListener('click',async()=>{SND=!SND;try{if(SND){AC=AC||new (window.AudioContext||window.webkitAudioContext)();await AC.resume()}localStorage.setItem('scope-flip-snd',SND?'1':'0')}catch(e){}setSnd()});
@@ -21,8 +23,8 @@ document.addEventListener('pointerdown',()=>{if(SND&&!AC){try{AC=new (window.Aud
 setSnd();
 function tick(){const s=Math.floor(Math.max(0,DEADLINE-Date.now())/1e3);const str=[Math.min(99,Math.floor(s/86400)),Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60].map(p2).join('');if(str===shown)return;
  let k=0;[...str].forEach((ch,i)=>{const on=NUM[+ch];FL[i].forEach((fl,j)=>{const want=on.includes(SEGS[j]);if(fl.classList.contains('x')!==want){fl.style.transitionDelay=(k++*25)+'ms';fl.classList.toggle('x',want)}})});
- shown=str;box.setAttribute('aria-label',`Submission closes in ${+str.slice(0,2)} days ${+str.slice(2,4)} hours ${+str.slice(4,6)} minutes`)}
-window.mountFlip=function(){const slot=[...document.querySelectorAll('[data-flip-slot]')].find(el=>el.offsetParent!==null);if(slot&&box.parentNode!==slot)slot.appendChild(box)};
+ if(str.slice(0,6)!==shown.slice(0,6))box.setAttribute('aria-label',`Submission closes in ${+str.slice(0,2)} days ${+str.slice(2,4)} hours ${+str.slice(4,6)} minutes`);shown=str}
+window.mountFlip=function(){const slots=[...document.querySelectorAll('[data-flip-slot]')];const slot=slots.find(el=>el.offsetParent!==null||el.getClientRects().length);if(slot&&box.parentNode!==slot)slot.appendChild(box)};
 setInterval(tick,250);
-requestAnimationFrame(()=>{window.mountFlip();setTimeout(tick,200)});
+requestAnimationFrame(()=>{window.mountFlip();setTimeout(tick,150)});
 }
