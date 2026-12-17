@@ -83,13 +83,16 @@ function pageTeam(){const T=today(),ts=S.D.tasks,done=ts.filter(t=>t.status==='D
  <section class="card" style="margin-top:16px"><header><h2>Everyone's tasks</h2><span class="hint">All tasks, by person, earliest due first</span></header><div class="people">${[...ROSTER,'Everyone'].map(n=>{const a=ts.filter(t=>t.assignee===n).sort((x,y)=>(x.status==='Done')-(y.status==='Done')||(x.due||'9').localeCompare(y.due||'9'));const d=a.filter(t=>t.status==='Done').length;return `<div class="person"><div class="ph-h"><span class="av">${esc(n==='Everyone'?'★':n[0])}</span><div class="b"><div style="font-weight:600">${n==='Everyone'?'Whole team':esc(n)}</div><div class="mut">${n==='Everyone'?'Shared tasks':esc(ROLE[n]||'')}</div></div><span class="mut num">${d}/${a.length}</span></div><div class="bar ok" style="margin:8px 0 4px"><i data-k="p-${esc(n)}" style="width:${pct(d,a.length)}%"></i></div>${a.length?a.map(t=>taskRow(t,{who:false,compact:true})).join(''):'<div class="empty">No tasks.</div>'}</div>`}).join('')}</div></section>`}
 
 function thumb(n,cls){return safe(n.image_url)?`<img class="${cls}" src="${esc(n.image_url)}" alt="" loading="lazy">`:`<div class="${cls} ph" aria-hidden="true"></div>`}
+const EVENTS=[['2027-01-06','Team upload target','Brief, video and site in'],['2027-01-07','Innovation Stage closes','11:59 PM CT'],['2027-02-26','Finalists announced','Livestream'],['2027-04-21','Innovation Summit','21 to 24 Apr, Space Center Houston']];
+function events(){const now=Date.now(),up=EVENTS.filter(e=>new Date(e[0]+'T23:59:59Z')>=now);if(!up.length)return '';
+ return `<aside class="card evs"><h2>Upcoming</h2>${up.map(e=>{const d=new Date(e[0]+'T12:00:00Z'),n=Math.ceil((d-now)/864e5);return `<div class="ev"><div class="evd"><b class="num">${d.getUTCDate()}</b><span>${d.toLocaleString('en',{month:'short',timeZone:'UTC'})}</span></div><div><strong>${esc(e[1])}</strong><span>${esc(e[2])}</span></div><em class="num">${n<=0?'Today':n+'d'}</em></div>`}).join('')}</aside>`}
 function pageNews(){const news=[...S.D.news].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||new Date(b.created_at)-new Date(a.created_at));
- const tools=n=>isLead()?`<div class="ntools"><button class="btn ghost sm" data-editnews="${esc(n.id)}">Edit</button><button class="btn ghost sm bad" data-delnews="${esc(n.id)}">Remove</button></div>`:'';
+ const tools=n=>isLead()?`<button class="kb nkb" data-nmenu="${esc(n.id)}" aria-label="News options">⋯</button>`:'';
  const link=n=>safe(n.url)?`<a class="nlink" href="${esc(n.url)}" target="_blank" rel="noopener">View official announcement <span aria-hidden="true">↗</span></a>`:'';
  if(!news.length)return `${isLead()?'<div class="ntop"><button class="btn pri" data-newnews>Post news</button></div>':''}<div class="card"><div class="empty"><strong>No news yet</strong>Competition updates will appear here.</div></div>`;
  const [f,...rest]=news;
  return `<div class="feed">${isLead()?'<div class="ntop"><span class="mut">Everyone gets a notification when you post.</span><button class="btn pri" data-newnews>Post news</button></div>':''}
- <article class="feat">${thumb(f,'fimg')}<div class="fb"><div class="kick"><span class="chip acc">${esc(f.category||'Update')}</span><span>${esc(fmt(f.date))}</span></div><h2>${esc(f.title)}</h2>${f.body?`<p>${esc(f.body)}</p>`:''}${link(f)}${tools(f)}</div></article>
+ <div class="ftop"><article class="feat">${thumb(f,'fimg')}<div class="fb"><div class="kick"><span class="chip acc">${esc(f.category||'Update')}</span><span>${esc(fmt(f.date))}</span></div><h2>${esc(f.title)}</h2>${f.body?`<p>${esc(f.body)}</p>`:''}${link(f)}${tools(f)}</div></article>${events()}</div>
  ${rest.map(n=>`<article class="nrow">${thumb(n,'nimg')}<div class="nb"><div class="kick"><span>${esc(n.category||'Update')}</span><span>· ${esc(fmt(n.date))}</span></div><h3>${safe(n.url)?`<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>`:esc(n.title)}</h3>${n.body?`<p>${esc(n.body)}</p>`:''}${tools(n)}</div></article>`).join('')}</div>`}
 
 function pageLeads(){const ts=S.D.tasks;
@@ -173,7 +176,8 @@ document.addEventListener('click',async e=>{if(!e.target.closest('.pop')&&!e.tar
  if(d.cdset!=null){cdForm();return}
  if(d.newtask!=null){taskForm();return}
  if(d.newnews!=null){newsForm();return}
- if(d.editnews){newsForm(d.editnews);return}
+ if(d.nmenu){if($('.pop')&&$('.pop').dataset.for===d.nmenu){closePop();return}pop(b,[`<button data-editnews="${esc(d.nmenu)}">Edit</button>`,`<hr><button class="bad" data-delnews="${esc(d.nmenu)}">Remove</button>`]);$('.pop').dataset.for=d.nmenu;return}
+ if(d.editnews){closePop();newsForm(d.editnews);return}
  if(d.mode){S.authMode=d.mode;render();$('#au-e')&&$('#au-e').focus();return}
  if(b.id==='out-btn'){await sb().auth.signOut();return}
  if(b.id==='push-btn'){enablePush();return}
@@ -189,7 +193,7 @@ document.addEventListener('click',async e=>{if(!e.target.closest('.pop')&&!e.tar
  if(d.bp){const td=b.closest('td');const inp=td.querySelector('input');if(!inp){b.insertAdjacentHTML('beforebegin','<input placeholder="Reason" aria-label="Reason" style="border:1px solid var(--line);border-radius:8px;min-height:30px;padding:0 8px;font-size:16px;width:11em;background:var(--surface)"> ');b.textContent='Give';td.querySelector('input').focus();return}if(!inp.value.trim()){inp.focus();return}await run(sb().from('black_points').insert({member:d.bp,reason:inp.value.trim()}),'Black point given to '+d.bp);return}
  if(d.lead){await run(sb().from('profiles').update({is_lead:true}).eq('id',d.lead),'Made lead');return}
  if(d.delbp){await run(sb().from('black_points').delete().eq('id',d.delbp),'Removed');return}
- if(d.delnews){await run(sb().from('news').delete().eq('id',d.delnews),'Removed');return}});
+ if(d.delnews){closePop();if(!confirm('Remove this news post?'))return;await run(sb().from('news').delete().eq('id',d.delnews),'Removed');return}});
 document.addEventListener('change',e=>{const s=e.target;if(s.closest&&s.closest('#cdf')&&window.flipSettings){flipSettings.set({size:(document.querySelector('[name=cds]:checked')||{}).value||'m',min:$('#cd-min').checked,sec:$('#cd-sec').checked});if(s.id==='cd-min'&&!s.checked)$('#cd-sec').checked=false;if(s.id==='cd-sec'&&s.checked)$('#cd-min').checked=true;return}if(s.id==='nw-i'){const f=s.files[0];$('#nw-prev').innerHTML=f?`<img src="${URL.createObjectURL(f)}" alt="">`:'';return}if(s.dataset.fwho!=null){S.fWho=s.value;S.keep=true;render()}if(s.dataset.fstatus!=null){S.fStatus=s.value;S.keep=true;render()}});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,v=s=>$(s).value.trim();
  if(f.id==='authf'){const em=v('#au-e'),pw=$('#au-p').value;const btn=f.querySelector('button');btn.disabled=true;const r=S.authMode==='up'?await sb().auth.signUp({email:em,password:pw}):await sb().auth.signInWithPassword({email:em,password:pw});btn.disabled=false;if(r.error)toast(/signups? not allowed/i.test(r.error.message)?'New accounts are switched off in Supabase. Ask a lead to turn sign-ups on.':/invalid login/i.test(r.error.message)?'Wrong email or password. New here? Use Create account.':r.error.message);else if(S.authMode==='up'&&!r.data.session)toast('Check your email to confirm, then sign in');return}
