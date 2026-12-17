@@ -39,7 +39,7 @@ h2{font-size:15px;font-weight:600}
 .shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%;background:linear-gradient(to right,var(--surface) 231px,var(--line) 231px,var(--line) 232px,var(--bg) 232px)}
 .nav{position:sticky;top:0;height:100vh;height:100dvh;border-right:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;padding:18px 12px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:.02em;padding:4px 10px 18px}
-.logo i{width:30px;height:30px;border-radius:8px;background:var(--accbg) url(logo-mark.png) center/22px no-repeat;display:block;flex:none}
+.logo i{width:30px;height:30px;border-radius:8px;background:var(--accbg) url(logo-mark.png) center/auto 15px no-repeat;display:none;flex:none}
 .nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--mut);text-decoration:none;font-weight:500;min-height:40px}
 .nav a:hover{background:var(--surface2);color:var(--ink)}
 .nav a.on{background:var(--acc2);color:var(--acc)}
@@ -331,7 +331,7 @@ dialog.mdl.closing{animation:mdlout .14s ease-in forwards}
 .fimg{display:block;width:100%;aspect-ratio:2.2/1;object-fit:cover;background:var(--surface2)}
 .fimg,.fimg.ph{aspect-ratio:auto;height:250px}
 .fimg.ph,.nimg.ph{background:radial-gradient(circle at 70% 30%,color-mix(in srgb,var(--accbg) 55%,transparent),transparent 60%),linear-gradient(135deg,var(--accbg),#0b1650);position:relative}
-.fimg.ph::after,.nimg.ph::after{content:"";position:absolute;inset:0;background:url(logo-mark.png) center/56px no-repeat;opacity:.55}
+.fimg.ph::after,.nimg.ph::after{content:"";position:absolute;inset:0;background:url(logo-mark.png) center/auto 44px no-repeat;opacity:.55}
 .nimg.ph::after{background-size:28px}
 .fb{padding:18px 22px 20px}
 .kick{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mut);margin-bottom:8px}
@@ -422,7 +422,7 @@ dialog.mdl.closing{animation:mdlout .14s ease-in forwards}
 .wrow:hover h3{color:var(--acc)}.wrow h3{font-size:15px;font-weight:650;line-height:1.35;margin:3px 0 4px}
 .wrow p{margin:0;font-size:13.5px;color:var(--mut);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .wimg{width:120px;height:72px;border-radius:8px;object-fit:cover;background:var(--surface2)}
-.wimg.ph{background:linear-gradient(135deg,var(--accbg),#0b1650);position:relative}.wimg.ph::after{content:"";position:absolute;inset:0;background:url(logo-mark.png) center/26px no-repeat;opacity:.5}
+.wimg.ph{background:linear-gradient(135deg,var(--accbg),#0b1650);position:relative}.wimg.ph::after{content:"";position:absolute;inset:0;background:url(logo-mark.png) center/auto 20px no-repeat;opacity:.5}
 .wtag{margin-left:6px;border:1px solid var(--line);border-radius:999px;padding:0 7px;font-size:11px}
 .wmore{margin-top:14px}
 .wbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
@@ -450,6 +450,11 @@ dialog.mdl.closing{animation:mdlout .14s ease-in forwards}
 .ev:first-of-type{border-top:0}.evd{display:grid;justify-items:center;line-height:1.1;background:var(--surface2);border-radius:8px;padding:6px 0}.evd b{font-size:16px}.evd span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .ev strong{display:block;font-size:13.5px;font-weight:600}.ev div span{font-size:12px;color:var(--mut)}.ev em{font-style:normal;font-size:12px;color:var(--mut)}
 @media(max-width:1000px){.ftop{grid-template-columns:1fr}.fimg,.fimg.ph{height:200px}}
+/* wordmark */
+.wm{display:block;width:auto;overflow:visible}
+.logo .wm{height:17px;width:auto;flex:none!important;color:var(--ink)}
+.navc .logo i{display:block}.navc .logo .wm{display:none}
+.brand h1.bwm{margin:0 0 14px}.brand .bwm .wm{height:clamp(30px,4.4vw,46px);color:#fff}
 /* final refinement */
 .fwrap{position:relative}.credit{position:absolute;right:10px;bottom:8px;font-size:11px;color:#fff;background:#0008;padding:2px 7px;border-radius:6px}
 .nt *,.nt *::before,.nt *::after{transition:none!important}
