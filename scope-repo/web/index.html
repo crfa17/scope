@@ -17,6 +17,9 @@
 /* Calm, dense team tool. Neutral surfaces, one accent for actions and progress, red only for late. */
 :root{color-scheme:light dark;}
 [data-theme=light]{color-scheme:only light}[data-theme=dark]{color-scheme:only dark}
+/* Lets browsers with their own 'dark mode for websites' (Samsung Internet) see that this site has a real dark theme. */
+@media (prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;background:#0b0d12}}
+@media (prefers-color-scheme:light){:root:not([data-theme]){color-scheme:light}}
 :root{
 --bg:light-dark(#f6f7f9,#0b0d12);--surface:light-dark(#ffffff,#13161d);--surface2:light-dark(#f0f2f5,#1a1e27);
 --ink:light-dark(#11131a,#eceef3);--mut:light-dark(#5c6372,#9aa1b1);--line:light-dark(#e3e6eb,#252a35);
