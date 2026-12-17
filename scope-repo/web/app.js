@@ -97,11 +97,18 @@ const WEB_T=['All','Drone inspection','Gulf & energy','Competition','Student tea
 function wago(t){if(!t)return '';const m=(Date.now()-new Date(t))/6e4;return m<60?Math.max(1,Math.round(m))+'m ago':m<1440?Math.round(m/60)+'h ago':m<2880?'Yesterday':fmt(String(t).slice(0,10))}
 const WICO={'Drone inspection':'<path d="M12 10v4M9 12h6"/><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="m7 8 3 3m4 0 3-3M7 16l3-3m4 0 3 3"/>','Gulf & energy':'<path d="M3 20h18M6 20V9l4-3v14M14 20v-8l4-2v10"/><path d="M10 10h4"/>','Competition':'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>','Student teams':'<circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0M16 5.5a3 3 0 0 1 0 5.5M18 19a6 6 0 0 0-2.5-4.8"/>','Tech':'<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 10h4v4h-4zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>'};
 const wIcon=t=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${WICO[t]||WICO.Tech}</svg>`;
-function webFeed(){const all=S.D.web||[];if(!all.length)return '';const f=S.wf||'All',list=f==='All'?all:all.filter(x=>x.topic===f),n=S.wn||12;
+function wList(){const all=S.D.web||[],f=S.wf||'All',tg=S.wt||'',q=(S.wq||'').trim().toLowerCase(),n=S.wn||12,rel=(S.ws||'rel')==='rel';
+ let list=all.filter(x=>(f==='All'||x.topic===f)&&(!tg||(x.tags||[]).includes(tg))&&(!q||[x.title,x.summary,x.source,...(x.tags||[])].join(' ').toLowerCase().includes(q)));
+ list=list.slice().sort((x,y)=>(rel?(y.score||0)-(x.score||0):0)||new Date(y.published_at||0)-new Date(x.published_at||0));
+ if(!list.length)return `<div class="empty sm">No articles match${q?` “${esc(S.wq)}”`:''}.</div>`;
+ return list.slice(0,n).map(x=>`<article class="wrow"><a class="wpic" href="${esc(x.url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${safe(x.image_url)?`<img class="wimg" src="${esc(x.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'wimg ph'}))">`:`<div class="wimg ph">${wIcon(x.topic)}</div>`}</a><div><div class="kick"><span>${esc(x.source||'News')}</span><span>· ${esc(wago(x.published_at))}</span>${(x.score||0)>=16?'<span class="wtop">Top match</span>':''}</div><h3><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></h3>${x.summary?`<p>${esc(x.summary)}</p>`:''}${(x.tags||[]).length?`<div class="wtags">${x.tags.slice(0,4).map(t=>`<button class="wtag${t===tg?' on':''}" data-wtag="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''}</div></article>`).join('')
+  +(list.length>n?`<button class="btn ghost wmore" data-wmore>Show more (${list.length-n})</button>`:'')}
+function webFeed(){const all=S.D.web||[];if(!all.length)return '';const f=S.wf||'All',tg=S.wt||'',rel=(S.ws||'rel')==='rel';
  return `<section class="web"><div class="webh"><h2>From around the web</h2><span class="mut">Updates every 3 hours</span></div>
- <div class="wchips" role="tablist">${WEB_T.map(t=>`<button class="wchip${t===f?' on':''}" role="tab" aria-selected="${t===f}" data-wf="${esc(t)}">${esc(t)}</button>`).join('')}</div>
- ${list.length?list.slice(0,n).map(x=>`<a class="wrow" href="${esc(x.url)}" target="_blank" rel="noopener">${safe(x.image_url)?`<img class="wimg" src="${esc(x.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'wimg ph'}))">`:`<div class="wimg ph" aria-hidden="true">${wIcon(x.topic)}</div>`}<div><div class="kick"><span>${esc(x.source||'News')}</span><span>· ${esc(wago(x.published_at))}</span>${f==='All'?`<span class="wtag">${esc(x.topic)}</span>`:''}</div><h3>${esc(x.title)}</h3>${x.summary?`<p>${esc(x.summary)}</p>`:''}</div></a>`).join(''):'<p class="mut">Nothing here yet.</p>'}
- ${list.length>n?`<button class="btn ghost wmore" data-wmore>Show more</button>`:''}</section>`}
+ <div class="wbar"><label class="wsearch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="wq" type="search" placeholder="Search articles" value="${esc(S.wq||'')}" aria-label="Search articles" autocomplete="off"></label>
+ <div class="wsort" role="group" aria-label="Sort"><button class="${rel?'on':''}" data-ws="rel" aria-pressed="${rel}">Most relevant</button><button class="${rel?'':'on'}" data-ws="new" aria-pressed="${!rel}">Newest</button></div></div>
+ <div class="wchips" role="tablist">${WEB_T.map(t=>`<button class="wchip${t===f?' on':''}" role="tab" aria-selected="${t===f}" data-wf="${esc(t)}">${esc(t)}</button>`).join('')}${tg?`<button class="wchip tagon" data-wtag="${esc(tg)}" aria-label="Remove tag filter ${esc(tg)}"># ${esc(tg)} <span aria-hidden="true">×</span></button>`:''}</div>
+ <div id="wlist">${wList()}</div></section>`}
 function pageNews(){const news=[...S.D.news].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||new Date(b.created_at)-new Date(a.created_at));
  const tools=n=>isLead()?`<button class="kb nkb" data-nmenu="${esc(n.id)}" aria-label="News options">⋯</button>`:'';
  const link=n=>safe(n.url)?`<a class="nlink" href="${esc(n.url)}" target="_blank" rel="noopener">View official announcement <span aria-hidden="true">↗</span></a>`:'';
@@ -198,7 +205,9 @@ document.addEventListener('click',async e=>{if(!e.target.closest('.pop')&&!e.tar
  if(d.newtask!=null){taskForm();return}
  if(d.newnews!=null){newsForm();return}
  if(d.wf){S.wf=d.wf;S.wn=12;render();return}
- if(d.wmore!==undefined){S.wn=(S.wn||12)+12;render();return}
+ if(d.wmore!==undefined){S.wn=(S.wn||12)+12;$('#wlist').innerHTML=wList();return}
+ if(d.ws){S.ws=d.ws;S.wn=12;render();return}
+ if(d.wtag){S.wt=S.wt===d.wtag?'':d.wtag;S.wn=12;render();return}
  if(d.nmenu){if($('.pop')&&$('.pop').dataset.for===d.nmenu){closePop();return}pop(b,[`<button data-editnews="${esc(d.nmenu)}">Edit</button>`,`<hr><button class="bad" data-delnews="${esc(d.nmenu)}">Remove</button>`]);$('.pop').dataset.for=d.nmenu;return}
  if(d.editnews){closePop();newsForm(d.editnews);return}
  if(d.mode){S.authMode=d.mode;render();$('#au-e')&&$('#au-e').focus();return}
@@ -231,6 +240,7 @@ window.addEventListener('hashchange',()=>{S.tab=location.hash.slice(1)||'today';
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 setInterval(()=>{if(!document.hidden)load()},60000);
 
+document.addEventListener('input',e=>{if(e.target.id==='wq'){S.wq=e.target.value;S.wn=12;const l=$('#wlist');if(l)l.innerHTML=wList()}});
 document.addEventListener('toggle',e=>{const el=e.target;if(el&&el.dataset&&el.dataset.ck){if(colOpen(el.dataset.ck,null)===el.open)return;S.col[el.dataset.ck]=el.open;saveCol()}},true);
 
 /* boot */

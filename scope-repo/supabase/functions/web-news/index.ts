@@ -10,7 +10,7 @@ const TOPICS: Record<string, string[]> = {
   "Tech": ["inspection robotics", "computer vision defect detection", "drone autonomy research", "predictive maintenance AI pipelines"],
 };
 // Drop off-topic results: light shows, war, markets.
-const JUNK = /\b(drone shows?|light shows?|fireworks|avengers|laser|stocks?|shares|nasdaq|nyse|warfare|battlefield|swarms?|military|pentagon|army|houthi|attack|defen[cs]e|counter-drone|anti-drone|missile|strike|market (size|forecast)|forecast to grow|cagr)\b/i;
+const JUNK = /\b(drone shows?|light shows?|fireworks|avengers|laser|stocks?|shares|nasdaq|nyse|warfare|battlefield|swarms?|military|pentagon|army|houthi|attack|defen[cs]e|counter-drone|anti-drone|missile|strike|weapons?|dominance|hegseth|market (size|forecast)|forecast to grow|cagr)\b/i;
 
 const ent = (s = "") =>
   s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
@@ -31,6 +31,7 @@ async function bing(q: string, topic: string): Promise<Row[]> {
     try { const u = new URL(link); const real = u.searchParams.get("url"); if (real) link = real; } catch { /* keep */ }
     let img = tag(it, "News:Image") || null;
     if (img && img.startsWith("/")) img = "https://www.bing.com" + img;
+    if (img) img = img.replace(/^http:\/\//, "https://");
     if (img && img.includes("bing.com/th")) img += (img.includes("?") ? "&" : "?") + "w=600&h=340&c=7";
     const pd = tag(it, "pubDate");
     return { url: link, title: strip(tag(it, "title")), source: tag(it, "News:Source") || null, summary: strip(tag(it, "description")).slice(0, 300) || null, image_url: img, topic, published_at: pd ? new Date(pd).toISOString() : null };
@@ -47,6 +48,44 @@ async function google(q: string, topic: string): Promise<Row[]> {
     const pd = tag(it, "pubDate");
     return { url: tag(it, "link"), title, source, summary: null, image_url: null, topic, published_at: pd ? new Date(pd).toISOString() : null };
   }).filter((x) => x.url.startsWith("http") && x.title);
+}
+
+// How close an article is to SCOPE: weight, tag, pattern. Title matches count double.
+const KW: [number, string, RegExp][] = [
+  [6, "Conrad", /conrad/i],
+  [5, "Pipelines", /pipelines?/i],
+  [4, "Drones", /\b(drones?|uavs?|unmanned|quadcopter)\b/i],
+  [4, "Inspection", /inspect/i],
+  [4, "Defects", /\b(leaks?|corrosion|cracks?|defects?|anomal)/i],
+  [3, "Oil & gas", /\b(oil|gas|refiner|adnoc|aramco|petrol|energy)\b/i],
+  [3, "Gulf", /\b(uae|dubai|abu dhabi|saudi|gulf|qatar|oman|kuwait|bahrain|middle east)\b/i],
+  [3, "Thermal", /\b(thermal|infrared)\b/i],
+  [2, "AI", /\b(ai|machine learning|computer vision|neural|deep learning)\b/i],
+  [2, "Robotics", /robot/i],
+  [2, "Students", /\b(students?|school|teens?|youth|pupils?)\b/i],
+  [1, "Competitions", /\b(competition|challenge|award|prize|finalists?)\b/i],
+  [1, "Regulation", /\b(regulat|gcaa|faa|licen[cs])/i],
+];
+function rate(title: string, summary: string | null) {
+  let score = 0; const tags: string[] = [];
+  for (const [w, t, re] of KW) {
+    const inT = re.test(title), inS = !!summary && re.test(summary);
+    if (inT || inS) { score += w * (inT ? 2 : 1); tags.push(t); }
+  }
+  return { score, tags };
+}
+
+async function ogImage(url: string): Promise<string | null> {
+  try {
+    const r = await fetch(url, { headers: UA, redirect: "follow", signal: AbortSignal.timeout(6000) });
+    if (!r.ok || !(r.headers.get("content-type") || "").includes("html")) return null;
+    const html = (await r.text()).slice(0, 250000);
+    const m = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image(?::secure_url)?|twitter:image(?::src)?)["'][^>]*>/i);
+    const c = m && m[0].match(/content=["']([^"']+)["']/i);
+    if (!c) return null;
+    const abs = new URL(ent(c[1]), r.url).toString().replace(/^http:\/\//, "https://");
+    return abs.startsWith("https://") ? abs : null;
+  } catch { return null; }
 }
 
 Deno.serve(async (req) => {
@@ -77,5 +116,25 @@ Deno.serve(async (req) => {
     if (error) return new Response(JSON.stringify({ error: error.message, log }), { status: 500 });
   }
   await db.from("web_news").delete().lt("fetched_at", new Date(cutoff).toISOString());
-  return new Response(JSON.stringify({ added: rows.length, log }), { headers: { "content-type": "application/json" } });
+
+  // Re-score everything so weight changes apply to old rows too.
+  const { data: all } = await db.from("web_news").select("url,title,summary,score,tags");
+  let rescored = 0;
+  for (const x of all ?? []) {
+    const { score, tags } = rate(x.title, x.summary);
+    if (score !== x.score || tags.join() !== (x.tags ?? []).join()) {
+      await db.from("web_news").update({ score, tags }).eq("url", x.url); rescored++;
+    }
+  }
+
+  // Fill missing pictures from each article's own preview image.
+  const { data: noImg } = await db.from("web_news").select("url").is("image_url", null).eq("og_checked", false)
+    .not("url", "like", "https://news.google.com%").order("score", { ascending: false }).limit(30);
+  let found = 0;
+  await Promise.all((noImg ?? []).map(async (x) => {
+    const img = await ogImage(x.url); if (img) found++;
+    await db.from("web_news").update({ image_url: img, og_checked: true }).eq("url", x.url);
+  }));
+
+  return new Response(JSON.stringify({ added: rows.length, rescored, images: found, log }), { headers: { "content-type": "application/json" } });
 });

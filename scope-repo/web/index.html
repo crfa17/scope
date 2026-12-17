@@ -357,6 +357,21 @@ dialog.mdl.closing{animation:mdlout .14s ease-in forwards}
 .wimg.ph{background:linear-gradient(135deg,var(--accbg),#0b1650);position:relative}.wimg.ph::after{content:"";position:absolute;inset:0;background:url(logo-mark.png) center/26px no-repeat;opacity:.5}
 .wtag{margin-left:6px;border:1px solid var(--line);border-radius:999px;padding:0 7px;font-size:11px}
 .wmore{margin-top:14px}
+.wbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.wsearch{flex:1 1 260px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:0 12px;color:var(--mut);min-height:40px}
+.wsearch:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px var(--accbg)}
+.wsearch input{flex:1;border:0;background:none;outline:0;font:inherit;font-size:14px;color:var(--ink);min-width:0;padding:9px 0}
+.wsort{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--surface);flex:none}
+.wsort button{border:0;background:none;font:inherit;font-size:13px;color:var(--mut);padding:6px 12px;border-radius:7px;cursor:pointer}
+.wsort button.on{background:var(--surface2);color:var(--ink);font-weight:600}
+.wchip.tagon{border-color:var(--acc);color:var(--acc);background:var(--accbg)}
+.wrow h3 a{color:inherit;text-decoration:none}.wrow h3 a:hover{color:var(--acc)}.wrow:hover h3{color:inherit}
+.wpic{display:block;border-radius:8px}
+.wtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.wrow .wtag{margin:0;background:none;color:var(--mut);font:inherit;font-size:11.5px;line-height:20px;cursor:pointer}
+.wrow .wtag:hover,.wrow .wtag.on{color:var(--acc);border-color:var(--acc)}
+.wtop{margin-left:6px;font-size:11px;font-weight:600;color:var(--ok);border:1px solid currentColor;border-radius:999px;padding:0 7px}
+@media(max-width:600px){.wsort{width:100%}.wsort button{flex:1}.wtags{display:none}}
 @media(max-width:600px){.wrow{grid-template-columns:84px minmax(0,1fr);gap:12px}.wimg{width:84px;height:56px}.wtag{display:none}}
 /* news polish */
 .feed{max-width:1120px}
