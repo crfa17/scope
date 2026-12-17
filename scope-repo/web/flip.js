@@ -8,7 +8,7 @@ const box=document.createElement('div');
 box.className='flipbox';box.setAttribute('role','timer');
 const dig=()=>`<div class="mdig">${[...SEGS].map(c=>`<div class="ms ${'adg'.includes(c)?'h':'v'} ${c}"><div class="msh"><div class="mfl"><i></i></div></div></div>`).join('')}</div>`;
 let h='<div class="fx-lab"><b>Submission closes in</b><span>7 Jan, 11:59 PM CT · 9:59 AM 8 Jan Dubai</span></div><div class="mech">';
-['days','hours','min','sec'].forEach((l,gi)=>{if(gi)h+='<div class="mcol" aria-hidden="true"><i></i><i></i></div>';h+=`<div class="mg"><div class="mmod">${dig()}${dig()}</div><span>${l}</span></div>`});
+['days','hours','min','sec'].forEach((l,gi)=>{if(gi)h+=`<div class="mcol u-${l}" aria-hidden="true"><i></i><i></i></div>`;h+=`<div class="mg u-${l}"><div class="mmod">${dig()}${dig()}</div><span>${l}</span></div>`});
 h+='</div><button class="snd" type="button" aria-pressed="false"></button>';
 box.innerHTML=h;
 const FL=[...box.querySelectorAll('.mdig')].map(d=>[...d.querySelectorAll('.mfl')]);
@@ -22,6 +22,11 @@ function setSnd(){btn.setAttribute('aria-pressed',SND);btn.setAttribute('aria-la
 btn.addEventListener('click',async()=>{SND=!SND;try{if(SND){AC=AC||new (window.AudioContext||window.webkitAudioContext)();await AC.resume()}localStorage.setItem('scope-flip-snd',SND?'1':'0')}catch(e){}setSnd()});
 document.addEventListener('pointerdown',()=>{if(SND&&!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}}},{once:true});
 setSnd();
+const DEF={size:'m',min:true,sec:true};
+function getCfg(){try{return {...DEF,...JSON.parse(localStorage.getItem('scope-cd')||'{}')}}catch(e){return {...DEF}}}
+function applyCfg(c){box.dataset.size=c.size;box.classList.toggle('nomin',!c.min);box.classList.toggle('nosec',!c.sec||!c.min)}
+window.flipSettings={get:getCfg,set(c){try{localStorage.setItem('scope-cd',JSON.stringify(c))}catch(e){}applyCfg(c)}};
+applyCfg(getCfg());
 function tick(){const s=Math.floor(Math.max(0,DEADLINE-Date.now())/1e3);const str=[Math.min(99,Math.floor(s/86400)),Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60].map(p2).join('');if(str===shown)return;
  let k=0;[...str].forEach((ch,i)=>{const on=NUM[+ch];FL[i].forEach((fl,j)=>{const want=on.includes(SEGS[j]);if(fl.classList.contains('x')!==want){fl.style.transitionDelay=(k++*25)+'ms';fl.classList.toggle('x',want)}})});
  if(str.slice(0,6)!==shown.slice(0,6))box.setAttribute('aria-label',`Submission closes in ${+str.slice(0,2)} days ${+str.slice(2,4)} hours ${+str.slice(4,6)} minutes`);shown=str}
