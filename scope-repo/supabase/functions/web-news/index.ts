@@ -88,13 +88,14 @@ async function ogImage(url: string): Promise<string | null> {
   } catch { return null; }
 }
 
-// News outlets read directly (checked Dec 2026: these feeds respond; Yahoo, Khaleej Times, Arab News and Arabian Business don't).
-const FEEDS: { name: string; url: string; min: number }[] = [
+// News outlets read directly (checked Dec 2026: these respond; Yahoo only answers a browser user agent; Khaleej Times, Arab News and Arabian Business block us).
+const FEEDS: { name: string; url: string; min: number; browser?: boolean }[] = [
   { name: "BBC News", url: "https://feeds.bbci.co.uk/news/technology/rss.xml", min: 8 },
   { name: "BBC News", url: "https://feeds.bbci.co.uk/news/world/middle_east/rss.xml", min: 8 },
   { name: "BBC News", url: "https://feeds.bbci.co.uk/news/business/rss.xml", min: 8 },
   { name: "BBC News", url: "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml", min: 8 },
   { name: "Gulf News", url: "https://gulfnews.com/feed", min: 7 },
+  { name: "Yahoo News", url: "https://news.yahoo.com/rss/", min: 7, browser: true },
   { name: "The National", url: "https://www.thenationalnews.com/arc/outboundfeeds/rss/?outputType=xml", min: 7 },
   { name: "DroneLife", url: "https://www.dronelife.com/feed/", min: 4 },
   { name: "DroneDJ", url: "https://dronedj.com/feed/", min: 4 },
@@ -108,8 +109,9 @@ function topicOf(tags: string[]) {
   if (tags.includes("Drones") && (tags.includes("Inspection") || tags.includes("Pipelines") || tags.includes("Defects") || tags.includes("Thermal"))) return "Drone inspection";
   return "Tech";
 }
-async function outlet(f: { name: string; url: string; min: number }): Promise<Row[]> {
-  const r = await fetch(f.url, { headers: UA, signal: AbortSignal.timeout(12000) });
+const BROWSER_UA = { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" };
+async function outlet(f: { name: string; url: string; min: number; browser?: boolean }): Promise<Row[]> {
+  const r = await fetch(f.url, { headers: f.browser ? BROWSER_UA : UA, signal: AbortSignal.timeout(12000) });
   const xml = await r.text();
   const out: Row[] = [];
   for (const it of items(xml)) {
