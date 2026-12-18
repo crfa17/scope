@@ -10,7 +10,7 @@ const TOPICS: Record<string, string[]> = {
   "Tech": ["inspection robotics", "computer vision defect detection", "drone autonomy research", "predictive maintenance AI pipelines"],
 };
 // Drop off-topic results: light shows, war, markets.
-const JUNK = /\b(drone shows?|light shows?|fireworks|avengers|laser|stocks?|shares|nasdaq|nyse|warfare|battlefield|swarms?|military|pentagon|army|houthi|attack|defen[cs]e|counter-drone|anti-drone|missile|strike|weapons?|dominance|hegseth|market (size|forecast)|forecast to grow|cagr)\b/i;
+const JUNK = /\b(drone shows?|light shows?|fireworks|avengers|laser|stocks?|shares|nasdaq|nyse|warfare|battlefield|swarms?|military|pentagon|army|houthi|attack|defen[cs]e|counter-drone|anti-drone|missiles?|strikes?|weapons?|war|killed|terror\w*|seiz\w*|police|crash\w*|football|crypto|dominance|hegseth|market (size|forecast)|forecast to grow|cagr)\b/i;
 
 const ent = (s = "") =>
   s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
@@ -99,6 +99,8 @@ const FEEDS: { name: string; url: string; min: number }[] = [
   { name: "DroneLife", url: "https://www.dronelife.com/feed/", min: 4 },
   { name: "DroneDJ", url: "https://dronedj.com/feed/", min: 4 },
 ];
+// General outlets must hit at least one of these, not just "Dubai" or "students".
+const CORE = ["Conrad", "Pipelines", "Drones", "Inspection", "Defects", "Thermal", "Robotics"];
 function topicOf(tags: string[]) {
   if (tags.includes("Students")) return "Student teams";
   if (tags.includes("Conrad") || tags.includes("Competitions")) return "Competition";
@@ -113,7 +115,7 @@ async function outlet(f: { name: string; url: string; min: number }): Promise<Ro
   for (const it of items(xml)) {
     const title = strip(tag(it, "title")), summary = strip(tag(it, "description")).slice(0, 300) || null;
     const { score, tags } = rate(title, summary);
-    if (score < f.min) continue;
+    if (score < f.min || !tags.some((t) => CORE.includes(t))) continue;
     const media = it.match(/<(?:media:content|media:thumbnail|enclosure)[^>]+url=["']([^"']+)["'][^>]*>/i);
     const img = media && /^https?:/.test(media[1]) ? ent(media[1]).replace(/^http:\/\//, "https://") : null;
     const pd = tag(it, "pubDate") || tag(it, "dc:date");
