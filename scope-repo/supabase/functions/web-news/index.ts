@@ -1,4 +1,4 @@
-// Pulls news from public RSS feeds (Bing News, Google News fallback) into public.web_news.
+// Pulls news into public.web_news: Bing News and Google News searches, plus outlet feeds (BBC, Gulf News, The National, drone trade press).
 // Called by pg_cron every 3 hours with the same x-cron-secret as the notify function.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -57,7 +57,7 @@ const KW: [number, string, RegExp][] = [
   [4, "Drones", /\b(drones?|uavs?|unmanned|quadcopter)\b/i],
   [4, "Inspection", /inspect/i],
   [4, "Defects", /\b(leaks?|corrosion|cracks?|defects?|anomal)/i],
-  [3, "Oil & gas", /\b(oil|gas|refiner|adnoc|aramco|petrol|energy)\b/i],
+  [3, "Oil & gas", /\b(oil|gas|refiner|adnoc|aramco|petrol)/i],
   [3, "Gulf", /\b(uae|dubai|abu dhabi|saudi|gulf|qatar|oman|kuwait|bahrain|middle east)\b/i],
   [3, "Thermal", /\b(thermal|infrared)\b/i],
   [2, "AI", /\b(ai|machine learning|computer vision|neural|deep learning)\b/i],
@@ -88,6 +88,42 @@ async function ogImage(url: string): Promise<string | null> {
   } catch { return null; }
 }
 
+// News outlets read directly (checked Dec 2026: these feeds respond; Yahoo, Khaleej Times, Arab News and Arabian Business don't).
+const FEEDS: { name: string; url: string; min: number }[] = [
+  { name: "BBC News", url: "https://feeds.bbci.co.uk/news/technology/rss.xml", min: 8 },
+  { name: "BBC News", url: "https://feeds.bbci.co.uk/news/world/middle_east/rss.xml", min: 8 },
+  { name: "BBC News", url: "https://feeds.bbci.co.uk/news/business/rss.xml", min: 8 },
+  { name: "BBC News", url: "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml", min: 8 },
+  { name: "Gulf News", url: "https://gulfnews.com/feed", min: 7 },
+  { name: "The National", url: "https://www.thenationalnews.com/arc/outboundfeeds/rss/?outputType=xml", min: 7 },
+  { name: "DroneLife", url: "https://www.dronelife.com/feed/", min: 4 },
+  { name: "DroneDJ", url: "https://dronedj.com/feed/", min: 4 },
+];
+function topicOf(tags: string[]) {
+  if (tags.includes("Students")) return "Student teams";
+  if (tags.includes("Conrad") || tags.includes("Competitions")) return "Competition";
+  if (tags.includes("Gulf") || tags.includes("Oil & gas")) return "Gulf & energy";
+  if (tags.includes("Drones") && (tags.includes("Inspection") || tags.includes("Pipelines") || tags.includes("Defects") || tags.includes("Thermal"))) return "Drone inspection";
+  return "Tech";
+}
+async function outlet(f: { name: string; url: string; min: number }): Promise<Row[]> {
+  const r = await fetch(f.url, { headers: UA, signal: AbortSignal.timeout(12000) });
+  const xml = await r.text();
+  const out: Row[] = [];
+  for (const it of items(xml)) {
+    const title = strip(tag(it, "title")), summary = strip(tag(it, "description")).slice(0, 300) || null;
+    const { score, tags } = rate(title, summary);
+    if (score < f.min) continue;
+    const media = it.match(/<(?:media:content|media:thumbnail|enclosure)[^>]+url=["']([^"']+)["'][^>]*>/i);
+    const img = media && /^https?:/.test(media[1]) ? ent(media[1]).replace(/^http:\/\//, "https://") : null;
+    const pd = tag(it, "pubDate") || tag(it, "dc:date");
+    const link = tag(it, "link") || (it.match(/<guid[^>]*>(https?:[^<]+)<\/guid>/i)?.[1] ?? "");
+    if (!link.startsWith("http")) continue;
+    out.push({ url: link, title, source: f.name, summary, image_url: img, topic: topicOf(tags), published_at: pd ? new Date(pd).toISOString() : null });
+  }
+  return out;
+}
+
 Deno.serve(async (req) => {
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { data: s } = await db.from("notify_state").select("v").eq("k", "cron_secret").maybeSingle();
@@ -99,17 +135,24 @@ Deno.serve(async (req) => {
   const log: Record<string, number> = {};
   for (const [topic, qs] of Object.entries(TOPICS)) {
     for (const q of qs) {
-      let got: Row[] = [];
-      try { got = await bing(q, topic); } catch { /* fall through */ }
-      if (!got.length) { try { got = await google(q, topic); } catch { /* skip */ } }
-      log[q] = got.length;
-      for (const x of got.slice(0, 15)) {
+      const [b, g] = await Promise.all([bing(q, topic).catch(() => [] as Row[]), google(q, topic).catch(() => [] as Row[])]);
+      log["bing: " + q] = b.length; log["google: " + q] = g.length;
+      for (const x of [...b.slice(0, 15), ...g.slice(0, 12)]) {
         const k = x.title.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 60);
         if (seenUrl.has(x.url) || seenTitle.has(k) || JUNK.test(x.title)) continue;
         if (x.published_at && new Date(x.published_at).getTime() < cutoff) continue;
         seenUrl.add(x.url); seenTitle.add(k); rows.push(x);
       }
     }
+  }
+  // Outlets read directly. General outlets only keep stories that score as relevant to SCOPE.
+  const feedRows = await Promise.all(FEEDS.map((f) => outlet(f).catch(() => [] as Row[])));
+  FEEDS.forEach((f, i) => { log["feed: " + f.name + " " + i] = feedRows[i].length; });
+  for (const x of feedRows.flat()) {
+    const k = x.title.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 60);
+    if (seenUrl.has(x.url) || seenTitle.has(k) || JUNK.test(x.title)) continue;
+    if (x.published_at && new Date(x.published_at).getTime() < cutoff) continue;
+    seenUrl.add(x.url); seenTitle.add(k); rows.push(x);
   }
   if (rows.length) {
     const { error } = await db.from("web_news").upsert(rows, { onConflict: "url", ignoreDuplicates: true });
