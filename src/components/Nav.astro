@@ -44,7 +44,7 @@ const path = Astro.url.pathname.replace(/\/?$/, '/');
   .nav-inner {
     pointer-events: auto;
     display: flex; align-items: center; gap: 32px; height: 48px; width: fit-content;
-    margin-inline: -14px; padding: 0 6px 0 14px;    /* brand stays aligned with page content */
+    margin-inline: -24px; padding: 0 6px 0 24px;    /* brand stays aligned with page content */
     border-radius: 999px;
     --lg-tint: rgba(18, 18, 20, 0.5);
     --lg-blur: 6px;
@@ -68,7 +68,7 @@ const path = Astro.url.pathname.replace(/\/?$/, '/');
 
   @media (max-width: 760px) {
     .links, .nav-cta { display: none; }
-    .nav-inner { width: auto; }
+    .nav-inner { width: auto; margin-inline: -12px; padding-left: 20px; }
     .menu-btn {
       display: grid; place-content: center; gap: 6px; margin-left: auto;
       width: 44px; height: 44px; background: none; border: 0; cursor: pointer; padding: 0;
