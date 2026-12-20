@@ -4,31 +4,32 @@ import PageHeader from '../components/PageHeader.astro';
 import { team, advisors } from '../data/team';
 const initials = (n: string) => n.replace(/[\[\]]/g, '').split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
 ---
-<Base title="About" description="The team behind SCOPE, why we started, and where we're headed.">
+<Base title="About" description="Where SCOPE came from, what we are working towards, and the team behind it.">
   <PageHeader
     eyebrow="About us"
-    title="Four students.<br />One stubborn problem."
-    lead="We're building SCOPE because inspection drones already collect the right data. It just doesn't reach the people who need it fast enough."
+    title="The people behind SCOPE."
+    lead="We are a team of four developing an intelligent data prioritization engine, starting with drone inspection of remote infrastructure."
   />
 
   <section class="section">
     <div class="container split">
       <div class="stack-sm">
-        <p class="eyebrow">Why we started</p>
-        <h2 class="h2">A drone full of footage, and nowhere to send it.</h2>
+        <p class="eyebrow">Our origin</p>
+        <h2 class="h2">From deep space to remote infrastructure.</h2>
       </div>
       <div class="prose reveal">
-        <p>[Your origin story in 2–3 short paragraphs. What did you see or hear that made this problem real? A conversation with an inspector, a news story about a pipeline leak, a test flight where the upload took forever?]</p>
-        <p>[What you tried first, what didn't work, and how that led to the idea of letting the drone decide what to send.]</p>
+        <p>SCOPE began in October 2026 with a question about space exploration. When a spacecraft collects more scientific data than it can transmit back to Earth, how does it decide what deserves to be sent?</p>
+        <p>Our initial concept explored intelligent onboard data prioritization, balancing the preservation of significant discoveries with the need to maintain representative coverage of the surrounding environment.</p>
+        <p>As our research progressed, we began recognising the same underlying challenge closer to home. Drones operating over remote infrastructure can collect large volumes of high-resolution imagery while facing limited and inconsistent connectivity.</p>
+        <p>This led to the development of SCOPE, a modular data prioritization engine designed to preserve the most valuable information within communication constraints. Our first application focuses on infrastructure inspection, with a broader vision of extending the technology across aerial, marine, terrestrial and space-based platforms.</p>
       </div>
     </div>
   </section>
 
   <section class="section">
-    <div class="container grid grid-3">
-      <article class="card reveal"><span class="num">Mission</span><h3 class="h3">Make every inspection flight count.</h3><p>Get the frames that matter to inspectors while the drone is still in the air, whatever the signal.</p></article>
-      <article class="card reveal"><span class="num">Vision</span><h3 class="h3">Infrastructure that reports its own problems.</h3><p>Routine autonomous inspection of remote pipes, with defects found in minutes instead of days.</p></article>
-      <article class="card reveal"><span class="num">Values</span><h3 class="h3">Honest, careful, useful.</h3><p>We publish what we've measured, name our limitations, and build for the people doing the inspecting.</p></article>
+    <div class="container grid grid-2">
+      <article class="card reveal"><span class="num">Mission</span><h3 class="h3">Preserve the most valuable information within communication limits.</h3><p>Help operators receive critical findings first, with a clear record of what has and has not been verified.</p></article>
+      <article class="card reveal"><span class="num">Vision</span><h3 class="h3">One prioritization engine across many platforms.</h3><p>Extend SCOPE from aerial inspection to marine, terrestrial and space-based systems that face the same constraint.</p></article>
     </div>
   </section>
 
@@ -36,19 +37,23 @@ const initials = (n: string) => n.replace(/[\[\]]/g, '').split(' ').map((p) => p
     <div class="container">
       <div class="section-head">
         <p class="eyebrow">The team</p>
-        <h2 class="h2">Who builds what.</h2>
+        <h2 class="h2">Who works on what.</h2>
       </div>
       <div class="grid grid-4">
-        {team.map((m) => (
+        {team.map((m, i) => (
           <article class="member reveal">
             {m.photo
               ? <img src={m.photo} alt={`Portrait of ${m.name}`} loading="lazy" />
               : <div class="avatar" aria-hidden="true"><span>{initials(m.name)}</span></div>}
             <div class="m-body">
-              <p class="mono role">{m.role}</p>
+              <p class="mono role"><span class="dim">{String(i + 1).padStart(2, '0')}</span> {m.area}</p>
               <h3 class="h3">{m.name}</h3>
-              <p class="focus">{m.focus}</p>
-              <p class="bio">{m.bio}</p>
+              <p class="title">{m.title}</p>
+              <p class="summary">{m.summary}</p>
+              <details class="more-bio">
+                <summary>Responsibilities</summary>
+                <p class="bio">{m.bio}</p>
+              </details>
             </div>
           </article>
         ))}
@@ -78,10 +83,18 @@ const initials = (n: string) => n.replace(/[\[\]]/g, '').split(' ').map((p) => p
   .member img, .avatar { aspect-ratio: 4/5; width: 100%; object-fit: cover; filter: grayscale(1); }
   .avatar { display: grid; place-items: center; background: repeating-linear-gradient(135deg, #141414 0 10px, #171717 10px 20px); border-bottom: 1px solid var(--line); }
   .avatar span { font: 500 2.4rem var(--font-display); color: #3c3c3c; letter-spacing: -0.04em; }
+  @media (max-width: 640px) { .member img, .avatar { aspect-ratio: 3/2; } }
   .m-body { padding: 20px; display: grid; gap: 8px; }
   .role { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--silver); }
-  .focus { font-size: 0.85rem; color: var(--white); }
-  .bio { font-size: 0.88rem; color: var(--silver); }
+  .title { font-size: 0.9rem; color: var(--white); font-weight: 500; }
+  .summary { font-size: 0.92rem; color: var(--silver-2); }
+  .more-bio { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .more-bio summary { cursor: pointer; font: 500 0.72rem var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--silver); list-style: none; }
+  .more-bio summary::-webkit-details-marker { display: none; }
+  .more-bio summary::after { content: ' +'; }
+  .more-bio[open] summary::after { content: ' −'; }
+  .more-bio summary:hover { color: var(--white); }
+  .bio { font-size: 0.86rem; color: var(--silver); margin-top: 8px; }
 
   .advisors li { display: grid; grid-template-columns: 150px 1fr auto; gap: 16px; align-items: baseline; padding: 20px 0; border-top: 1px solid var(--line); }
   .advisors li:last-child { border-bottom: 1px solid var(--line); }

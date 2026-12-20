@@ -4,28 +4,49 @@ import PageHeader from '../components/PageHeader.astro';
 import BandwidthDemo from '../components/BandwidthDemo.astro';
 
 const toc = [
-  ['architecture', 'System architecture'],
-  ['vision', 'Computer vision pipeline'],
-  ['prioritization', 'Coverage-aware prioritization'],
-  ['compression', 'Adaptive compression'],
-  ['network', 'Network constraints'],
-  ['hardware', 'Hardware integration'],
-  ['limitations', 'Technical limitations'],
-  ['demo', 'Interactive demo'],
+  ['engine', 'How SCOPE works'],
+  ['data', 'Understanding incoming data'],
+  ['prioritization', 'Prioritization with context'],
+  ['connectivity', 'Adapting to connectivity'],
+  ['limitations', 'Current limitations'],
+  ['demo', 'Experience SCOPE'],
 ];
 
-// Coverage strip: 40 pipe segments, frames that land on already-covered ground are redundant.
+const flow = [
+  { k: 'Collect', d: 'Imagery and sensor data' },
+  { k: 'Analyse', d: 'Anomalies and quality' },
+  { k: 'Prioritize', d: 'Against existing coverage' },
+  { k: 'Optimize', d: 'Fit available capacity' },
+  { k: 'Transmit', d: 'Most important first' },
+];
+
+const stages = [
+  { k: 'Acquisition', d: 'Collect imagery and associated sensor information.' },
+  { k: 'Analysis', d: 'Identify potential anomalies and assess visual quality.' },
+  { k: 'Evaluation', d: 'Estimate severity, uncertainty and inspection relevance.' },
+  { k: 'Classification', d: 'Associate observations with their location and priority.' },
+];
+
+// Coverage strip: 40 sections of an inspection route.
 const strip = Array.from({ length: 40 }, (_, i) => {
   if ([8, 9, 23, 31].includes(i)) return 'defect';
+  if ([17, 18, 36].includes(i)) return 'evidence';
   if ([4, 5, 13, 14, 15, 26, 27, 35].includes(i)) return 'redundant';
   return 'coverage';
 });
+
+const categories = [
+  { c: 'defect', t: 'Potential defect', d: 'A possible fault that needs attention. Sent first, at the highest quality the link allows.' },
+  { c: 'coverage', t: 'New inspectable coverage', d: 'An area not yet seen clearly. Sent so the operator has a complete picture, compressed if necessary.' },
+  { c: 'evidence', t: 'Insufficient evidence', d: 'An area that was captured but cannot be verified, for example because of blur, glare or poor angle. Reported as unverified so it can be re-inspected.' },
+  { c: 'redundant', t: 'Redundant information', d: 'Adds nothing beyond what has already been sent. Kept on board instead of using live capacity.' },
+];
 ---
-<Base title="Technology" description="How SCOPE detects defects on board, tracks coverage, and adapts image quality to the bandwidth it has.">
+<Base title="Technology" description="How SCOPE analyses incoming data, prioritizes it against existing coverage and adapts to the connectivity available.">
   <PageHeader
     eyebrow="Technology"
-    title="Decide on the drone.<br />Send what matters."
-    lead="SCOPE moves the first round of analysis from the office to the aircraft. Here's how the pieces fit together, and where they still fall short."
+    title="The SCOPE engine."
+    lead="An overview of how SCOPE evaluates incoming data and decides what to transmit, what to compress and what to keep on board."
   />
 
   <div class="container tech">
@@ -38,128 +59,149 @@ const strip = Array.from({ length: 40 }, (_, i) => {
 
     <div class="content">
       <!-- 01 -->
-      <section id="architecture" class="block">
-        <p class="eyebrow">01 · System architecture</p>
-        <h2 class="h2">Two halves, one narrow link.</h2>
-        <p class="lead">Everything that decides what to send lives on the aircraft. The ground station only receives, reassembles and displays.</p>
-        <div class="arch reveal">
-          <div class="zone">
-            <span class="zone-label mono">On the drone</span>
-            <div class="flow">
-              <div class="node">Camera<small>high-res frames</small></div>
-              <div class="node">Defect detector<small>edge CV model</small></div>
-              <div class="node">Coverage map<small>what's been seen</small></div>
-              <div class="node hl">Prioritizer<small>rank every frame</small></div>
-              <div class="node">Adaptive encoder<small>quality per frame</small></div>
-              <div class="node">Send queue<small>highest priority first</small></div>
+      <section id="engine" class="block">
+        <p class="eyebrow">01 · Core engine</p>
+        <h2 class="h2">How SCOPE works.</h2>
+        <p class="lead">SCOPE is an intelligent data prioritization engine designed for environments where more information is collected than can be transmitted.</p>
+        <p class="body-text">It analyses incoming data, identifies information of importance, evaluates existing coverage and determines what should be transmitted, compressed or retained locally.</p>
+
+        <ol class="flow list-clean reveal" aria-label="SCOPE workflow">
+          {flow.map((f, i) => (
+            <li>
+              <span class="mono dim">{String(i + 1).padStart(2, '0')}</span>
+              <strong>{f.k}</strong>
+              <span class="fd">{f.d}</span>
+            </li>
+          ))}
+        </ol>
+
+        <p class="outcome">Operators receive critical findings while maintaining visibility over what has been inspected and what remains unverified.</p>
+
+        <details class="arch-details">
+          <summary><span>Detailed architecture</span><span class="mono dim">Show</span></summary>
+          <div class="arch">
+            <div class="zone">
+              <span class="zone-label mono">On the platform</span>
+              <div class="nodes">
+                <div class="node">Sensors<small>camera, position</small></div>
+                <div class="node">Onboard analysis<small>anomalies, quality</small></div>
+                <div class="node">Coverage map<small>what has been seen</small></div>
+                <div class="node hl">Prioritizer<small>rank each observation</small></div>
+                <div class="node">Adaptive encoder<small>quality per observation</small></div>
+                <div class="node">Send queue<small>highest priority first</small></div>
+              </div>
             </div>
-          </div>
-          <div class="link" aria-label="Constrained wireless link">
-            <span class="mono">Constrained link · LTE / radio</span>
-            <span class="dash" aria-hidden="true"></span>
-          </div>
-          <div class="zone">
-            <span class="zone-label mono">On the ground</span>
-            <div class="flow">
-              <div class="node">Receiver<small>reassemble stream</small></div>
-              <div class="node">Inspector view<small>defects on a map</small></div>
-              <div class="node dim-node">Full archive<small>after landing</small></div>
+            <div class="link" aria-label="Constrained wireless link">
+              <span class="mono">Constrained link</span>
+              <span class="dash" aria-hidden="true"></span>
             </div>
+            <div class="zone">
+              <span class="zone-label mono">At the operator</span>
+              <div class="nodes">
+                <div class="node">Receiver<small>reassemble stream</small></div>
+                <div class="node">Operator interface<small>findings and coverage</small></div>
+                <div class="node dim-node">Full archive<small>retrieved later</small></div>
+              </div>
+            </div>
+            <p class="note">Proposed architecture. Components are being developed and validated in stages; see the Progress page for current status.</p>
           </div>
-        </div>
+        </details>
       </section>
 
       <!-- 02 -->
-      <section id="vision" class="block">
-        <p class="eyebrow">02 · Computer vision pipeline</p>
-        <h2 class="h2">Look for damage, not just pipe.</h2>
-        <div class="steps">
-          <div class="card"><span class="num">A</span><h3 class="h3">Pre-process</h3><p>Frames are downscaled for the model while the full-resolution original is kept in memory in case it's needed.</p></div>
-          <div class="card"><span class="num">B</span><h3 class="h3">Detect</h3><p>A compact object-detection model marks regions with corrosion, cracks or coating loss, each with a confidence score.</p></div>
-          <div class="card"><span class="num">C</span><h3 class="h3">Filter</h3><p>Low-confidence detections and glare on shiny metal are filtered so reflections don't get flagged as defects.</p></div>
-          <div class="card"><span class="num">D</span><h3 class="h3">Tag</h3><p>Each frame leaves the pipeline with a label, a severity estimate and the position it was taken from.</p></div>
+      <section id="data" class="block">
+        <p class="eyebrow">02 · Understanding incoming data</p>
+        <h2 class="h2">Understanding incoming data.</h2>
+        <p class="body-text">Before deciding what to transmit, SCOPE evaluates the information it receives. In infrastructure inspection, this involves identifying potential defects, assessing image quality and determining how much new information each observation provides.</p>
+        <div class="stage-table reveal" role="table" aria-label="Data evaluation stages">
+          <div class="st-row st-head mono" role="row"><span role="columnheader">Stage</span><span role="columnheader">Description</span></div>
+          {stages.map((s, i) => (
+            <div class="st-row" role="row"><span role="cell"><span class="mono dim">{String(i + 1).padStart(2, '0')}</span> <strong>{s.k}</strong></span><span role="cell">{s.d}</span></div>
+          ))}
+        </div>
+        <div class="grid grid-2 io">
+          <div class="placeholder">Example input image<br />to be added</div>
+          <div class="placeholder">Example analysed output<br />to be added</div>
         </div>
       </section>
 
       <!-- 03 -->
       <section id="prioritization" class="block">
-        <p class="eyebrow">03 · Coverage-aware prioritization</p>
-        <h2 class="h2">Don't send the same metre of pipe twice.</h2>
-        <p class="lead">SCOPE keeps a running map of which sections of pipe it has already captured well. A frame earns its place in the queue by showing a defect or by showing something new.</p>
+        <p class="eyebrow">03 · Prioritization with context</p>
+        <h2 class="h2">Prioritization with context.</h2>
+        <p class="body-text">SCOPE evaluates each observation against information already collected. A new perspective, a suspected defect or an improvement in image quality can justify additional transmission, even for an area that has been seen before.</p>
         <div class="strip-wrap reveal">
           <div class="strip" aria-hidden="true">
             {strip.map((s) => <span class={`seg s-${s}`}></span>)}
           </div>
-          <div class="strip-scale mono"><span>0 m</span><span>Pipe run</span><span>40 m</span></div>
-          <ol class="list-clean ranks">
-            <li><span class="pill p-defect">1</span><div><strong>Defect detected</strong><p>Always first, at the highest quality the link allows.</p></div></li>
-            <li><span class="pill p-coverage">2</span><div><strong>New coverage</strong><p>Sections not yet seen. Sent compressed so the inspector has the full picture.</p></div></li>
-            <li><span class="pill p-redundant">3</span><div><strong>Redundant</strong><p>Overlaps what's already been sent. Skipped live, kept on board for the archive.</p></div></li>
-          </ol>
+          <div class="strip-scale mono"><span>Start</span><span>Inspection route</span><span>End</span></div>
+          <ul class="list-clean ranks">
+            {categories.map((c) => (
+              <li><span class={`pill p-${c.c}`} aria-hidden="true"></span><div><strong>{c.t}</strong><p>{c.d}</p></div></li>
+            ))}
+          </ul>
         </div>
+        <p class="callout"><strong>Why insufficient evidence matters.</strong> Most systems treat an area as inspected once an image of it exists. SCOPE distinguishes between areas that were captured and areas that were actually verified, so gaps in an inspection are reported instead of hidden.</p>
       </section>
 
       <!-- 04 -->
-      <section id="compression" class="block">
-        <p class="eyebrow">04 · Adaptive image compression</p>
-        <h2 class="h2">Quality follows the signal.</h2>
-        <p class="lead">Instead of one fixed setting, SCOPE re-estimates available bandwidth continuously and picks a quality level for each frame based on its priority.</p>
-        <div class="q-table reveal">
-          <div class="q-row q-head mono"><span>Link</span><span>Defect frames</span><span>New coverage</span><span>Redundant</span></div>
-          <div class="q-row"><span class="mono">Strong</span><span>Full resolution</span><span>High quality</span><span>Skipped</span></div>
-          <div class="q-row"><span class="mono">Weak</span><span>Full resolution</span><span>Heavily compressed</span><span>Skipped</span></div>
-          <div class="q-row"><span class="mono">Very weak</span><span>Defect crop + thumbnail</span><span>Held until link improves</span><span>Skipped</span></div>
+      <section id="connectivity" class="block">
+        <p class="eyebrow">04 · Adapting to connectivity</p>
+        <h2 class="h2">Adapting to connectivity.</h2>
+        <p class="body-text">Communication conditions can change throughout a mission. SCOPE is designed to allocate available transmission capacity according to the importance and quality requirements of individual observations.</p>
+        <div class="q-table reveal" role="table" aria-label="Example transmission policy">
+          <div class="q-row q-head mono" role="row"><span role="columnheader">Link</span><span role="columnheader">Potential defects</span><span role="columnheader">New coverage</span><span role="columnheader">Insufficient evidence</span><span role="columnheader">Redundant</span></div>
+          <div class="q-row" role="row"><span class="mono" role="cell">Strong</span><span role="cell">Full quality</span><span role="cell">High quality</span><span role="cell">Flag + thumbnail</span><span role="cell">Kept on board</span></div>
+          <div class="q-row" role="row"><span class="mono" role="cell">Weak</span><span role="cell">Full quality</span><span role="cell">Compressed</span><span role="cell">Flag + thumbnail</span><span role="cell">Kept on board</span></div>
+          <div class="q-row" role="row"><span class="mono" role="cell">Very weak</span><span role="cell">Full quality, one at a time</span><span role="cell">Held until link improves</span><span role="cell">Flag only</span><span role="cell">Kept on board</span></div>
         </div>
-        <p class="note">Illustrative policy. Exact thresholds are being tuned during testing.</p>
+        <p class="note">Illustrative policy. Thresholds have not yet been determined experimentally.</p>
+
+        <div class="grid grid-2 constraints">
+          <div class="card"><h3 class="h3">Bandwidth limitations</h3><p>Operating within restricted transmission capacity.</p></div>
+          <div class="card"><h3 class="h3">Intermittent connectivity</h3><p>Retaining selected information during interruptions.</p></div>
+          <div class="card"><h3 class="h3">Transmission latency</h3><p>Prioritizing time-sensitive observations.</p></div>
+          <div class="card"><h3 class="h3">Data preservation</h3><p>Maintaining original information for subsequent retrieval.</p></div>
+        </div>
+
+        <div class="status-split reveal">
+          <div>
+            <span class="tag" data-state="active">Current development</span>
+            <p>The prioritization logic is being developed as a simulated MVP, with transmission conditions modelled in software.</p>
+          </div>
+          <div>
+            <span class="tag" data-state="next">Proposed capability</span>
+            <p>Live onboard operation over a real wireless link, adapting continuously during flight.</p>
+          </div>
+        </div>
       </section>
 
       <!-- 05 -->
-      <section id="network" class="block">
-        <p class="eyebrow">05 · Network constraints</p>
-        <h2 class="h2">Designed for the worst signal on site.</h2>
-        <div class="grid grid-2">
-          <div class="card"><h3 class="h3">Low, variable throughput</h3><p>Remote cellular and radio links can swing from several Mbps to almost nothing as the drone moves.</p></div>
-          <div class="card"><h3 class="h3">Dropouts</h3><p>The queue survives disconnections and resumes with the highest-priority item, not where it left off.</p></div>
-          <div class="card"><h3 class="h3">Latency</h3><p>Small, self-contained packets mean a defect frame is useful the moment it arrives.</p></div>
-          <div class="card"><h3 class="h3">Shared spectrum</h3><p>Telemetry and control always keep their bandwidth. Imagery only uses what's left over.</p></div>
-        </div>
-      </section>
-
-      <!-- 06 -->
-      <section id="hardware" class="block">
-        <p class="eyebrow">06 · Hardware integration</p>
-        <h2 class="h2">A payload, not a new aircraft.</h2>
-        <p class="lead">SCOPE is built as an add-on that mounts on an existing inspection drone, so operators keep the airframe and pilots they already trust.</p>
-        <dl class="kv hw reveal">
-          <dt>Compute</dt><dd>[Companion computer + AI accelerator]</dd>
-          <dt>Camera</dt><dd>[Camera module / gimbal]</dd>
-          <dt>Link</dt><dd>[LTE modem / radio]</dd>
-          <dt>Position</dt><dd>[GNSS + flight controller telemetry]</dd>
-          <dt>Mount</dt><dd>[Custom 3D-printed bracket, CAD on Progress page]</dd>
-          <dt>Power</dt><dd>[From drone battery / separate pack]</dd>
-        </dl>
-      </section>
-
-      <!-- 07 -->
       <section id="limitations" class="block">
-        <p class="eyebrow">07 · Technical limitations</p>
-        <h2 class="h2">What SCOPE doesn't do (yet).</h2>
+        <p class="eyebrow">05 · Current limitations</p>
+        <h2 class="h2">What SCOPE does not do yet.</h2>
         <ul class="list-clean limits">
-          <li><span class="mono dim">L1</span><p><strong>It's a prototype.</strong> Nothing on this site is a certified inspection result, and SCOPE doesn't replace a qualified inspector.</p></li>
-          <li><span class="mono dim">L2</span><p><strong>Training data is limited.</strong> Public images of real industrial pipe defects are scarce, so the model may miss defect types it hasn't seen.</p></li>
-          <li><span class="mono dim">L3</span><p><strong>Surface only.</strong> SCOPE sees what a camera can see. Internal corrosion and wall thickness need other sensors.</p></li>
-          <li><span class="mono dim">L4</span><p><strong>Reflections and lighting.</strong> Shiny metal, shadows and rain can still confuse detection.</p></li>
-          <li><span class="mono dim">L5</span><p><strong>On-board compute and battery.</strong> Running AI in the air costs weight and flight time.</p></li>
+          <li><span class="mono dim">L1</span><p><strong>Early stage.</strong> SCOPE is in development. No results on this site should be read as certified inspection outcomes, and SCOPE is not a replacement for qualified inspectors.</p></li>
+          <li><span class="mono dim">L2</span><p><strong>Simulated so far.</strong> Transmission behaviour is currently modelled in software rather than measured over a live link.</p></li>
+          <li><span class="mono dim">L3</span><p><strong>Analysis models in progress.</strong> Anomaly detection and quality assessment are still being developed and have not been validated on real inspection data.</p></li>
+          <li><span class="mono dim">L4</span><p><strong>Surface information only.</strong> Camera-based inspection cannot assess internal conditions such as wall thickness.</p></li>
+          <li><span class="mono dim">L5</span><p><strong>Onboard resources.</strong> Running analysis on the platform consumes power, weight and compute that are limited in flight.</p></li>
         </ul>
       </section>
 
-      <!-- 08 -->
+      <!-- 06 -->
       <section id="demo" class="block">
-        <p class="eyebrow">08 · Interactive demo</p>
-        <h2 class="h2">See the trade-off.</h2>
-        <p class="lead">Set the bandwidth and compare what reaches the ground in the same four-second window.</p>
+        <p class="eyebrow">06 · Interactive demonstration</p>
+        <h2 class="h2">Experience SCOPE.</h2>
+        <p class="body-text">Adjust the available bandwidth and compare four transmission strategies on the same mission data. Select any frame to see how it was handled and why.</p>
         <BandwidthDemo />
       </section>
+
+      <a class="next-page card card-link" href="/platforms/">
+        <span class="eyebrow">Next</span>
+        <strong class="h3">One engine, multiple platforms →</strong>
+        <span class="muted">How SCOPE is designed to run on aerial, marine, terrestrial and orbital platforms.</span>
+      </a>
     </div>
   </div>
 </Base>
@@ -177,55 +219,91 @@ const strip = Array.from({ length: 40 }, (_, i) => {
   .block { display: grid; gap: 20px; padding-block: 72px; border-top: 1px solid var(--line-soft); scroll-margin-top: 72px; }
   .block:first-child { border-top: 0; padding-top: 32px; }
   .block .lead { max-width: 60ch; }
+  .body-text { color: var(--silver-2); font-size: 1.05rem; max-width: 62ch; }
 
-  /* architecture */
-  .arch { margin-top: 16px; display: grid; gap: 0; }
-  .zone { border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; background: var(--graphite); }
-  .zone-label { font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--silver); display: block; margin-bottom: 16px; }
-  .flow { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
-  .flow .node { flex: 1 1 120px; position: relative; border: 1px solid #333; border-radius: 10px; padding: 12px 14px; font: 500 0.92rem/1.2 var(--font-display); background: var(--obsidian); }
-  .flow .node small { display: block; margin-top: 6px; font: 0.68rem/1.3 var(--font-mono); color: var(--silver); letter-spacing: 0.02em; }
-  .flow .node.hl { border-color: var(--white); }
-  .flow .dim-node { opacity: 0.5; border-style: dashed; }
-  .link { display: grid; justify-items: center; gap: 6px; padding: 12px 0; }
+  /* simplified flow */
+  .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin-top: 12px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .flow li { position: relative; display: grid; gap: 6px; padding: 18px 16px; background: var(--graphite); }
+  .flow li + li { border-left: 1px solid var(--line); }
+  .flow li + li::before { content: '→'; position: absolute; left: -9px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; display: grid; place-items: center; font-size: 0.7rem; color: var(--silver); background: var(--obsidian); border-radius: 50%; }
+  .flow .mono { font-size: 0.65rem; }
+  .flow strong { font: 500 1.05rem/1.2 var(--font-display); }
+  .flow .fd { font-size: 0.8rem; color: var(--silver); }
+  @media (max-width: 720px) {
+    .flow { grid-template-columns: 1fr; }
+    .flow li + li { border-left: 0; border-top: 1px solid var(--line); }
+    .flow li + li::before { content: '↓'; left: 16px; top: -9px; transform: none; }
+  }
+  .outcome { padding-left: 16px; border-left: 2px solid var(--white); font-size: 1.05rem; max-width: 62ch; }
+
+  .arch-details { border: 1px solid var(--line); border-radius: var(--radius); background: rgba(255,255,255,0.012); }
+  .arch-details summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; font: 500 0.95rem var(--font-display); }
+  .arch-details summary::-webkit-details-marker { display: none; }
+  .arch-details summary .mono { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  .arch-details[open] summary .mono { font-size: 0; }
+  .arch-details[open] summary .mono::after { content: 'Hide'; font-size: 0.68rem; }
+  .arch { padding: 4px 20px 20px; display: grid; }
+  .zone { border: 1px solid var(--line); border-radius: 12px; padding: 18px; background: var(--graphite); }
+  .zone-label { font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--silver); display: block; margin-bottom: 14px; }
+  .nodes { display: flex; flex-wrap: wrap; gap: 10px; }
+  .node { flex: 1 1 120px; border: 1px solid #333; border-radius: 10px; padding: 12px 14px; font: 500 0.9rem/1.2 var(--font-display); background: var(--obsidian); }
+  .node small { display: block; margin-top: 6px; font: 0.68rem/1.3 var(--font-mono); color: var(--silver); }
+  .node.hl { border-color: var(--white); }
+  .dim-node { opacity: 0.5; border-style: dashed; }
+  .link { display: grid; justify-items: center; gap: 6px; padding: 10px 0; }
   .link .mono { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--silver); order: 2; }
-  .link .dash { width: 1px; height: 44px; background: repeating-linear-gradient(to bottom, var(--white) 0 4px, transparent 4px 9px); background-size: 1px 9px; animation: flow 0.8s linear infinite; }
+  .link .dash { width: 1px; height: 36px; background: repeating-linear-gradient(to bottom, var(--white) 0 4px, transparent 4px 9px); background-size: 1px 9px; animation: flow 0.8s linear infinite; }
   @keyframes flow { to { background-position: 0 9px; } }
+  .arch .note { margin-top: 14px; }
 
-  .steps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-  @media (max-width: 640px) { .steps { grid-template-columns: 1fr; } }
+  .stage-table, .q-table { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .st-row { display: grid; grid-template-columns: 220px 1fr; gap: 16px; padding: 16px 20px; border-top: 1px solid var(--line); color: var(--silver-2); }
+  .st-row:first-child { border-top: 0; }
+  .st-row strong { color: var(--white); font-weight: 500; }
+  .st-row .mono { font-size: 0.7rem; margin-right: 6px; }
+  .st-head, .q-head { background: var(--graphite); font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--silver); }
+  @media (max-width: 600px) { .st-row { grid-template-columns: 1fr; gap: 4px; } .st-head { display: none; } }
+  .io .placeholder { aspect-ratio: 4/3; min-height: 0; }
 
-  /* coverage strip */
   .strip-wrap { display: grid; gap: 14px; margin-top: 8px; }
   .strip { display: grid; grid-template-columns: repeat(40, 1fr); gap: 3px; height: 56px; }
   .seg { border-radius: 2px; background: rgba(91,157,255,0.45); }
   .s-defect { background: var(--defect); }
+  .s-evidence { background: var(--evidence); }
   .s-redundant { background: repeating-linear-gradient(135deg, #1c1c1c 0 3px, #333 3px 6px); }
   .strip-scale { display: flex; justify-content: space-between; font-size: 0.65rem; color: var(--silver); letter-spacing: 0.06em; text-transform: uppercase; }
-  .ranks { display: grid; gap: 0; margin-top: 12px; }
-  .ranks li { display: grid; grid-template-columns: 36px 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+  .ranks { display: grid; margin-top: 12px; }
+  .ranks li { display: grid; grid-template-columns: 28px 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
   .ranks p { color: var(--silver-2); font-size: 0.92rem; margin-top: 2px; }
-  .pill { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 500 0.72rem var(--font-mono); }
-  .p-defect { border: 1.5px solid var(--defect); color: var(--defect); }
-  .p-coverage { border: 1.5px solid var(--coverage); color: var(--coverage); }
-  .p-redundant { border: 1.5px dashed #555; color: var(--silver); }
+  .ranks strong { font-weight: 500; }
+  .pill { width: 14px; height: 14px; border-radius: 3px; margin-top: 4px; }
+  .p-defect { background: var(--defect); }
+  .p-coverage { background: rgba(91,157,255,0.7); }
+  .p-evidence { background: var(--evidence); }
+  .p-redundant { background: repeating-linear-gradient(135deg, #222 0 3px, #444 3px 6px); }
+  .callout { border: 1px solid rgba(242,201,76,0.35); border-radius: var(--radius); padding: 18px 20px; color: var(--silver-2); background: rgba(242,201,76,0.04); }
+  .callout strong { color: var(--evidence); font-weight: 500; }
 
-  /* q-table */
-  .q-table { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-top: 8px; }
-  .q-row { display: grid; grid-template-columns: 0.8fr 1.2fr 1.2fr 0.8fr; gap: 12px; padding: 14px 18px; font-size: 0.9rem; border-top: 1px solid var(--line); }
+  .q-row { display: grid; grid-template-columns: 0.8fr 1.1fr 1.1fr 1.1fr 0.9fr; gap: 12px; padding: 14px 18px; font-size: 0.88rem; border-top: 1px solid var(--line); }
   .q-row:first-child { border-top: 0; }
-  .q-head { background: var(--graphite); font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--silver); }
   .q-row span:last-child { color: var(--silver); }
-  @media (max-width: 640px) { .q-row { grid-template-columns: 1fr 1fr; } .q-head { display: none; } .q-row span:first-child { grid-column: 1 / -1; color: var(--white); } }
+  @media (max-width: 720px) { .q-row { grid-template-columns: 1fr 1fr; } .q-head { display: none; } .q-row span:first-child { grid-column: 1 / -1; color: var(--white); } }
+  .constraints { margin-top: 12px; }
 
-  .hw { padding: 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--graphite); row-gap: 14px; font-size: 0.85rem; }
-  .hw dd { color: var(--silver-2); }
+  .status-split { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .status-split > div { padding: 20px; display: grid; gap: 10px; align-content: start; }
+  .status-split > div + div { border-left: 1px solid var(--line); }
+  .status-split .tag { justify-self: start; }
+  .status-split p { color: var(--silver-2); font-size: 0.92rem; }
+  @media (max-width: 600px) { .status-split { grid-template-columns: 1fr; } .status-split > div + div { border-left: 0; border-top: 1px solid var(--line); } }
 
   .limits li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 18px 0; border-top: 1px solid var(--line); }
   .limits li:last-child { border-bottom: 1px solid var(--line); }
   .limits .mono { font-size: 0.72rem; padding-top: 4px; }
   .limits p { color: var(--silver-2); }
   .limits strong { color: var(--white); font-weight: 500; }
+
+  .next-page { display: grid; gap: 8px; margin-top: 24px; }
 </style>
 
 <script>

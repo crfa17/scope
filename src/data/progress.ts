@@ -1,34 +1,34 @@
 // Progress journal. Keep it honest: only publish results you measured, and nothing confidential.
-// state: 'done' | 'active' | 'next'
+// state: 'done' | 'active' | 'next'. Replace [Month YYYY] with real dates.
 export type Entry = { date: string; title: string; body: string; state: 'done' | 'active' | 'next' };
 
 export const timeline: Entry[] = [
-  { date: '[Month YYYY]', state: 'done', title: 'Problem defined', body: 'Interviewed [who] about inspection workflows and confirmed that limited connectivity at remote sites is a real bottleneck.' },
-  { date: '[Month YYYY]', state: 'done', title: 'Concept and architecture', body: 'Settled on on-board detection plus coverage-aware prioritisation, rather than streaming everything to the cloud.' },
-  { date: '[Month YYYY]', state: 'active', title: 'Computer vision prototype', body: 'Training a first defect-detection model on [dataset] and measuring accuracy on held-out images.' },
-  { date: '[Month YYYY]', state: 'next', title: 'Edge deployment', body: 'Run the model on [board] and measure frames per second and power draw.' },
-  { date: '[Month YYYY]', state: 'next', title: 'Bench test with a simulated link', body: 'Throttle bandwidth and compare SCOPE against sending frames in order.' },
-  { date: '[Month YYYY]', state: 'next', title: 'Flight test', body: 'Fly the payload over a test pipe section with [partner].' },
+  { date: 'October 2026', state: 'done', title: 'Project started', body: 'Explored how a spacecraft could decide which scientific data to send back to Earth when it collects more than it can transmit.' },
+  { date: '[Month YYYY]', state: 'done', title: 'Focus on remote infrastructure', body: 'Recognised the same constraint in drone inspection of remote infrastructure and chose it as our first application.' },
+  { date: '[Month YYYY]', state: 'active', title: 'Simulated MVP of the prioritization engine', body: 'Developing the prioritization logic with transmission conditions modelled in software.' },
+  { date: '[Month YYYY]', state: 'active', title: 'Drone CAD design', body: 'Designing the airframe and payload layout for SCOPE Desert, our first platform.' },
+  { date: '[Month YYYY]', state: 'next', title: 'Dataset preparation and benchmarking', body: 'Assemble inspection imagery and compare SCOPE against other transmission strategies.' },
+  { date: '[Month YYYY]', state: 'next', title: 'Hardware prototype', body: 'Select components and run the engine on board.' },
+  { date: '[Month YYYY]', state: 'next', title: 'Field testing', body: 'Test the complete system in representative conditions.' },
 ];
 
 // Results table. Leave value as 'Pending' until you have a real, repeatable measurement.
 export const findings = [
-  { metric: 'Defect detection (precision / recall)', value: 'Pending', note: 'Held-out test set, [n] images' },
-  { metric: 'On-board inference speed', value: 'Pending', note: 'Frames per second on [board]' },
-  { metric: 'Data sent vs. in-order baseline', value: 'Pending', note: 'Same flight, throttled link' },
-  { metric: 'Time until all defects received', value: 'Pending', note: 'Same flight, throttled link' },
+  { metric: 'Potential defects received vs. baseline strategies', value: 'Pending', note: 'Same mission data, same link capacity' },
+  { metric: 'Inspectable coverage reported', value: 'Pending', note: 'Share of sections verified' },
+  { metric: 'Data transmitted vs. data captured', value: 'Pending', note: 'Same mission data' },
+  { metric: 'Onboard processing time', value: 'Pending', note: 'Per observation, on target hardware' },
 ];
 
-export const challenges = [
-  { problem: '[Few public images of corroded industrial pipe]', solution: '[How you handled it, e.g. augmentation, partner data, synthetic images]' },
-  { problem: '[Model too slow for the on-board computer]', solution: '[What you changed, e.g. smaller architecture, quantisation, lower input resolution]' },
-  { problem: '[Deciding when two frames show the same pipe section]', solution: '[Your approach, e.g. position + image similarity]' },
+// Add real challenges as you meet them: what went wrong and what you did.
+export const challenges: { problem: string; solution: string }[] = [
+  // { problem: 'Describe the problem', solution: 'Describe what you changed' },
 ];
 
 // Photos / CAD renders. Put files in public/media/progress/ and add entries here.
 export const media: { src: string; alt: string; caption: string }[] = [
-  // { src: '/media/progress/prototype-v1.jpg', alt: 'First payload prototype on the bench', caption: 'Payload v1 · [Month YYYY]' },
+  // { src: '/media/progress/cad-v1.png', alt: 'First CAD render of the SCOPE Desert drone', caption: 'CAD v1 · [Month YYYY]' },
 ];
 
-// Paste a YouTube/Vimeo embed URL when the innovation video is ready.
+// Paste a YouTube embed URL (https://www.youtube.com/embed/VIDEO_ID) when the innovation video is ready.
 export const videoEmbed = '';

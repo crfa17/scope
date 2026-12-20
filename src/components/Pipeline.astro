@@ -1,11 +1,11 @@
 ---
 // "How SCOPE works" step diagram. A single packet travels the line; hover/focus a step for detail.
 const steps = [
-  { k: 'Capture', d: 'The drone camera records the pipe run frame by frame.', m: 'CAMERA → FRAME' },
-  { k: 'Detect', d: 'An on-board vision model flags corrosion, cracks and coating damage.', m: 'EDGE CV' },
-  { k: 'Score', d: 'Each frame is ranked: defect, new coverage, or a view already seen.', m: 'COVERAGE MAP' },
-  { k: 'Compress', d: 'Quality is set per frame to fit whatever bandwidth is available now.', m: 'ADAPTIVE Q' },
-  { k: 'Transmit', d: 'The most important data leaves first, so nothing critical waits.', m: 'PRIORITY QUEUE' },
+  { k: 'Collect', d: 'Imagery and sensor readings are gathered during the mission.', m: 'SENSORS' },
+  { k: 'Analyse', d: 'Each observation is checked for potential anomalies and image quality.', m: 'ONBOARD ANALYSIS' },
+  { k: 'Prioritize', d: 'Observations are ranked against what has already been collected.', m: 'COVERAGE CONTEXT' },
+  { k: 'Optimize', d: 'Quality and size are set to fit the capacity available right now.', m: 'ADAPTIVE QUALITY' },
+  { k: 'Transmit', d: 'The most important information is sent first. The rest is kept on board.', m: 'PRIORITY QUEUE' },
 ];
 ---
 <div class="wrap">

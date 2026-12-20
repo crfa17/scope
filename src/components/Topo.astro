@@ -75,8 +75,12 @@ const { intensity = 1, interactive = false, class: cls = '' } = Astro.props;
     if (!ctx) return;
     const intensity = parseFloat(canvas.dataset.intensity || '1');
     const interactive = canvas.dataset.interactive === '1';
-    const CELL = 16;
     const LEVELS = 18;
+    const FPS = 24;
+    // Cursor "lens": a smooth hill added to the terrain, so contour rings form around the pointer.
+    const LENS_SIGMA = 110;
+    const LENS_HEIGHT = 0.9;
+    let CELL = 18;
     let w = 0, h = 0, cols = 0, rows = 0, dpr = 1;
     let field = new Float32Array(0);
     let t = Math.random() * 100;
@@ -86,8 +90,10 @@ const { intensity = 1, interactive = false, class: cls = '' } = Astro.props;
 
     function resize() {
       const r = canvas.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Thin lines don't need retina resolution; capping DPR roughly halves pixel work on hi-dpi screens.
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       w = Math.max(1, r.width); h = Math.max(1, r.height);
+      CELL = w > 1400 ? 22 : w > 900 ? 18 : 15;
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       cols = Math.ceil(w / CELL) + 1; rows = Math.ceil(h / CELL) + 1;
       field = new Float32Array(cols * rows);
@@ -97,83 +103,93 @@ const { intensity = 1, interactive = false, class: cls = '' } = Astro.props;
     function sample() {
       const sc = 0.0021;
       const px = pointer.x, py = pointer.y, ps = pointer.s;
+      const inv = 1 / (2 * LENS_SIGMA * LENS_SIGMA);
+      const reach = (LENS_SIGMA * 3) ** 2;
       for (let j = 0; j < rows; j++) {
+        const y = j * CELL;
         for (let i = 0; i < cols; i++) {
-          const x = i * CELL, y = j * CELL;
-          let v = noise3(x * sc, y * sc, t) * 0.75 + noise3(x * sc * 2.3 + 40, y * sc * 2.3, t * 1.4) * 0.25;
+          const x = i * CELL;
+          let v = noise3(x * sc, y * sc, t) * 0.78 + noise3(x * sc * 2.3 + 40, y * sc * 2.3, t * 1.4) * 0.22;
           if (ps > 0.001) {
-            const dx = x - px, dy = y - py;
-            v += ps * 0.55 * Math.exp(-(dx * dx + dy * dy) / (2 * 150 * 150));
+            const dx = x - px, dy = y - py, d2 = dx * dx + dy * dy;
+            if (d2 < reach) v += ps * LENS_HEIGHT * Math.exp(-d2 * inv);
           }
           field[j * cols + i] = v;
         }
       }
     }
 
+    // Marching squares into two batched paths (minor + major lines): 2 strokes per frame, no per-cell allocations.
     function draw() {
       if (!ctx) return;
       sample();
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      ctx.lineJoin = 'round';
+      const minor = new Path2D();
+      const major = new Path2D();
+      const C = CELL;
       for (let l = 0; l < LEVELS; l++) {
         const iso = -0.9 + (1.8 * l) / (LEVELS - 1);
-        const major = l % 5 === 2;
-        ctx.strokeStyle = `rgba(248,248,248,${(major ? 0.2 : 0.09) * intensity})`;
-        ctx.lineWidth = major ? 1.1 : 0.8;
-        ctx.beginPath();
+        const p = l % 5 === 2 ? major : minor;
         for (let j = 0; j < rows - 1; j++) {
+          const row = j * cols, y = j * C;
           for (let i = 0; i < cols - 1; i++) {
-            const a = field[j * cols + i], b = field[j * cols + i + 1];
-            const c = field[(j + 1) * cols + i + 1], d = field[(j + 1) * cols + i];
+            const a = field[row + i], b = field[row + i + 1];
+            const c = field[row + cols + i + 1], d = field[row + cols + i];
             const idx = (a > iso ? 8 : 0) | (b > iso ? 4 : 0) | (c > iso ? 2 : 0) | (d > iso ? 1 : 0);
             if (idx === 0 || idx === 15) continue;
-            const x = i * CELL, y = j * CELL;
-            const top = () => [x + CELL * ((iso - a) / (b - a)), y];
-            const right = () => [x + CELL, y + CELL * ((iso - b) / (c - b))];
-            const bottom = () => [x + CELL * ((iso - d) / (c - d)), y + CELL];
-            const left = () => [x, y + CELL * ((iso - a) / (d - a))];
-            const seg = (p: number[], q: number[]) => { ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); };
+            const x = i * C;
+            const tx = x + C * ((iso - a) / (b - a));
+            const ry = y + C * ((iso - b) / (c - b));
+            const bx = x + C * ((iso - d) / (c - d));
+            const ly = y + C * ((iso - a) / (d - a));
             switch (idx) {
-              case 1: case 14: seg(left(), bottom()); break;
-              case 2: case 13: seg(bottom(), right()); break;
-              case 3: case 12: seg(left(), right()); break;
-              case 4: case 11: seg(top(), right()); break;
-              case 6: case 9: seg(top(), bottom()); break;
-              case 7: case 8: seg(left(), top()); break;
-              case 5: seg(left(), top()); seg(bottom(), right()); break;
-              case 10: seg(top(), right()); seg(left(), bottom()); break;
+              case 1: case 14: p.moveTo(x, ly); p.lineTo(bx, y + C); break;
+              case 2: case 13: p.moveTo(bx, y + C); p.lineTo(x + C, ry); break;
+              case 3: case 12: p.moveTo(x, ly); p.lineTo(x + C, ry); break;
+              case 4: case 11: p.moveTo(tx, y); p.lineTo(x + C, ry); break;
+              case 6: case 9: p.moveTo(tx, y); p.lineTo(bx, y + C); break;
+              case 7: case 8: p.moveTo(x, ly); p.lineTo(tx, y); break;
+              case 5: p.moveTo(x, ly); p.lineTo(tx, y); p.moveTo(bx, y + C); p.lineTo(x + C, ry); break;
+              case 10: p.moveTo(tx, y); p.lineTo(x + C, ry); p.moveTo(x, ly); p.lineTo(bx, y + C); break;
             }
           }
         }
-        ctx.stroke();
       }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = `rgba(248,248,248,${0.09 * intensity})`;
+      ctx.lineWidth = 0.8;
+      ctx.stroke(minor);
+      ctx.strokeStyle = `rgba(248,248,248,${0.2 * intensity})`;
+      ctx.lineWidth = 1.1;
+      ctx.stroke(major);
     }
 
     function frame(now: number) {
       requestAnimationFrame(frame);
       if (!visible || document.hidden) return;
-      if (now - last < 1000 / 30) return;
-      const dt = Math.min(0.1, (now - last) / 1000);
+      if (now - last < 1000 / FPS) return;
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
-      t += dt * 0.035;
-      pointer.x += (pointer.tx - pointer.x) * 0.08;
-      pointer.y += (pointer.ty - pointer.y) * 0.08;
-      pointer.s += (pointer.ts - pointer.s) * 0.05;
+      t += dt * 0.03;
+      pointer.x += (pointer.tx - pointer.x) * 0.12;
+      pointer.y += (pointer.ty - pointer.y) * 0.12;
+      pointer.s += (pointer.ts - pointer.s) * 0.08;
       draw();
     }
 
-    new ResizeObserver(resize).observe(canvas);
+    let rt = 0;
+    new ResizeObserver(() => { cancelAnimationFrame(rt); rt = requestAnimationFrame(resize); }).observe(canvas);
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(canvas);
 
     if (interactive && !reduced && window.matchMedia('(pointer: fine)').matches) {
-      window.addEventListener('pointermove', (e) => {
+      const section = canvas.parentElement!;
+      section.addEventListener('pointermove', (e) => {
         const r = canvas.getBoundingClientRect();
         pointer.tx = e.clientX - r.left; pointer.ty = e.clientY - r.top;
-        if (pointer.x < -9000) { pointer.x = pointer.tx; pointer.y = pointer.ty; }
+        if (pointer.s < 0.01) { pointer.x = pointer.tx; pointer.y = pointer.ty; }
         pointer.ts = 1;
       }, { passive: true });
-      document.addEventListener('pointerleave', () => { pointer.ts = 0; });
+      section.addEventListener('pointerleave', () => { pointer.ts = 0; });
     }
 
     resize();

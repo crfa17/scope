@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import PageHeader from '../components/PageHeader.astro';
 import { site } from '../data/site';
-import { asks } from '../data/collaborate';
+import { topics } from '../data/collaborate';
 ---
 <Base title="Contact" description="Get in touch with the SCOPE team.">
   <PageHeader eyebrow="Contact" title="Say hello." lead="Questions, feedback, an offer to help, or a reason we're wrong. We read everything." />
@@ -14,8 +14,9 @@ import { asks } from '../data/collaborate';
         <a class="email" href={`mailto:${site.email}`}>{site.email}</a>
         <button type="button" class="btn btn-ghost copy" data-copy={site.email}>Copy address</button>
         <dl class="kv where">
-          <dt>Based in</dt><dd>{site.location}</dd>
+          {site.location && <><dt>Based in</dt><dd>{site.location}</dd></>}
           <dt>Competing in</dt><dd>{site.competition}</dd>
+          {site.socials.map((s) => <><dt>{s.label}</dt><dd><a href={s.href} target="_blank" rel="noopener">{s.href.replace(/^https:\/\/(www\.)?/, '')} ↗</a></dd></>)}
         </dl>
       </div>
 
@@ -36,12 +37,22 @@ import { asks } from '../data/collaborate';
             <input id="organisation" name="organisation" autocomplete="organization" maxlength="160" />
           </div>
           <div class="field">
-            <label for="topic">Topic</label>
-            <select id="topic" name="topic">
-              <option>General question</option>
-              {asks.map((a) => <option>{a.t}</option>)}
-              <option>Press / media</option>
-            </select>
+            <span class="label" id="topic-label">Topic</span>
+            <div class="dd" data-dd>
+              <input type="hidden" name="topic" value={topics[0]} data-dd-input />
+              <button type="button" class="dd-btn" id="topic" aria-haspopup="listbox" aria-expanded="false" aria-controls="topic-list" aria-labelledby="topic-label topic-value" data-dd-btn>
+                <span id="topic-value" data-dd-value>{topics[0]}</span>
+                <svg class="chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+              <ul class="dd-list list-clean" id="topic-list" role="listbox" tabindex="-1" aria-labelledby="topic-label" data-dd-list>
+                {topics.map((t, i) => (
+                  <li role="option" id={`topic-opt-${i}`} aria-selected={i === 0 ? 'true' : 'false'} data-value={t}>
+                    <span>{t}</span>
+                    <svg class="check" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
           <div class="field">
             <label for="message">Message</label>
@@ -85,14 +96,45 @@ import { asks } from '../data/collaborate';
 
   .form { display: grid; gap: 20px; }
   .field { display: grid; gap: 8px; }
-  label { font-size: 0.85rem; color: var(--silver-2); }
-  input, select, textarea {
+  label, .label { font-size: 0.85rem; color: var(--silver-2); }
+  input, textarea {
     font: 400 1rem/1.4 var(--font-body); color: var(--white);
-    background: var(--obsidian); border: 1px solid #333; border-radius: 10px; padding: 12px 14px; width: 100%;
+    background: #141414; border: 1px solid #303030; border-radius: 10px; padding: 14px 16px; width: 100%;
     transition: border-color 150ms;
   }
-  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--white); }
+  input:focus, textarea:focus { outline: none; border-color: var(--white); }
   textarea { resize: vertical; }
+
+  /* Custom dropdown */
+  .dd { position: relative; margin-bottom: 8px; }
+  .dd-btn {
+    width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    font: 400 1rem/1.4 var(--font-body); color: var(--white); text-align: left;
+    background: #141414; border: 1px solid #303030; border-radius: 10px; padding: 14px 16px; cursor: pointer;
+    transition: border-color 150ms;
+  }
+  .dd-btn:hover { border-color: #4a4a4a; }
+  .dd-btn:focus-visible, .dd-btn[aria-expanded='true'] { outline: none; border-color: var(--white); }
+  .chev { color: var(--silver); transition: transform 200ms var(--ease); flex-shrink: 0; }
+  .dd-btn[aria-expanded='true'] .chev { transform: rotate(180deg); }
+  .dd-list {
+    position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px);
+    background: #141414; border: 1px solid #303030; border-radius: 10px; padding: 6px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    max-height: 340px; overflow-y: auto; outline: none;
+    opacity: 0; visibility: hidden; transform: translateY(-4px) scale(0.99); transform-origin: top;
+    transition: opacity 160ms var(--ease), transform 160ms var(--ease), visibility 0s linear 160ms;
+  }
+  .dd.open .dd-list { opacity: 1; visibility: visible; transform: none; transition: opacity 160ms var(--ease), transform 160ms var(--ease), visibility 0s; }
+  .dd-list li {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    min-height: 44px; padding: 0 12px; border-radius: 7px; cursor: pointer;
+    font-size: 0.95rem; color: var(--silver-2);
+  }
+  .dd-list li:hover, .dd-list li.active { background: #242424; color: var(--white); }
+  .dd-list li[aria-selected='true'] { color: var(--white); }
+  .check { color: var(--silver); opacity: 0; }
+  .dd-list li[aria-selected='true'] .check { opacity: 1; }
   [aria-invalid='true'] { border-color: var(--defect); }
   .card .msg { font-size: 0.8rem; color: var(--silver); min-height: 0; }
   .card .msg:empty { display: none; }
@@ -121,11 +163,76 @@ import { asks } from '../data/collaborate';
   const label = submitBtn.querySelector<HTMLElement>('[data-label]')!;
   let lastError = '';
 
+  // --- Accessible custom dropdown (listbox pattern) ---
+  const dd = form.querySelector<HTMLElement>('[data-dd]')!;
+  const ddBtn = dd.querySelector<HTMLButtonElement>('[data-dd-btn]')!;
+  const ddList = dd.querySelector<HTMLElement>('[data-dd-list]')!;
+  const ddInput = dd.querySelector<HTMLInputElement>('[data-dd-input]')!;
+  const ddValue = dd.querySelector<HTMLElement>('[data-dd-value]')!;
+  const opts = [...ddList.querySelectorAll<HTMLElement>('[role="option"]')];
+  let active = 0;
+  let typeBuf = '', typeTimer = 0;
+
+  const selectedIndex = () => Math.max(0, opts.findIndex((o) => o.getAttribute('aria-selected') === 'true'));
+  function setActive(i: number) {
+    active = (i + opts.length) % opts.length;
+    opts.forEach((o, j) => o.classList.toggle('active', j === active));
+    ddList.setAttribute('aria-activedescendant', opts[active].id);
+    opts[active].scrollIntoView({ block: 'nearest' });
+  }
+  function choose(i: number) {
+    opts.forEach((o, j) => o.setAttribute('aria-selected', String(j === i)));
+    ddInput.value = opts[i].dataset.value!;
+    ddValue.textContent = opts[i].dataset.value!;
+  }
+  function openDd() {
+    dd.classList.add('open');
+    ddBtn.setAttribute('aria-expanded', 'true');
+    setActive(selectedIndex());
+    ddList.focus({ preventScroll: true });
+  }
+  function closeDd(returnFocus = true) {
+    if (!dd.classList.contains('open')) return;
+    dd.classList.remove('open');
+    ddBtn.setAttribute('aria-expanded', 'false');
+    opts.forEach((o) => o.classList.remove('active'));
+    if (returnFocus) ddBtn.focus({ preventScroll: true });
+  }
+
+  ddBtn.addEventListener('click', () => (dd.classList.contains('open') ? closeDd() : openDd()));
+  ddBtn.addEventListener('keydown', (e) => {
+    if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) { e.preventDefault(); openDd(); }
+  });
+  ddList.addEventListener('keydown', (e) => {
+    switch (e.key) {
+      case 'ArrowDown': e.preventDefault(); setActive(active + 1); break;
+      case 'ArrowUp': e.preventDefault(); setActive(active - 1); break;
+      case 'Home': e.preventDefault(); setActive(0); break;
+      case 'End': e.preventDefault(); setActive(opts.length - 1); break;
+      case 'Enter': case ' ': e.preventDefault(); choose(active); closeDd(); break;
+      case 'Escape': e.preventDefault(); closeDd(); break;
+      case 'Tab': choose(active); closeDd(false); break;
+      default:
+        if (e.key.length === 1 && /\S/.test(e.key)) {
+          clearTimeout(typeTimer);
+          typeBuf += e.key.toLowerCase();
+          typeTimer = window.setTimeout(() => (typeBuf = ''), 600);
+          const hit = opts.findIndex((o) => o.dataset.value!.toLowerCase().startsWith(typeBuf));
+          if (hit >= 0) setActive(hit);
+        }
+    }
+  });
+  opts.forEach((o, i) => {
+    o.addEventListener('mousemove', () => { if (active !== i) setActive(i); });
+    o.addEventListener('click', () => { choose(i); closeDd(); });
+  });
+  document.addEventListener('pointerdown', (e) => { if (!dd.contains(e.target as Node)) closeDd(false); });
+
   // Pre-select topic from /contact/?topic=...
   const topic = new URLSearchParams(location.search).get('topic');
   if (topic) {
-    const sel = form.querySelector<HTMLSelectElement>('#topic')!;
-    if ([...sel.options].some((o) => o.text === topic)) sel.value = topic;
+    const i = opts.findIndex((o) => o.dataset.value === topic);
+    if (i >= 0) choose(i);
   }
 
   // --- Validation: on first blur; errors clear on focus/typing; submit never disabled ---
@@ -152,7 +259,7 @@ import { asks } from '../data/collaborate';
 
   function mailtoHref(d: FormData) {
     const subject = `[SCOPE] ${d.get('topic')}`;
-    const body = `${d.get('message')}\n\n— ${d.get('name')}${d.get('organisation') ? `, ${d.get('organisation')}` : ''} (${d.get('email')})`;
+    const body = `${d.get('message')}\n\nFrom: ${d.get('name')}${d.get('organisation') ? `, ${d.get('organisation')}` : ''} (${d.get('email')})`;
     return `mailto:${site.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
 

@@ -23,14 +23,14 @@ const year = new Date().getFullYear();
           <p class="eyebrow">Reach us</p>
           <ul class="list-clean">
             <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
-            {site.socials.map((s) => <li><a href={s.href} rel="noopener">{s.label}</a></li>)}
+            {site.socials.map((s) => <li><a href={s.href} target="_blank" rel="noopener">{s.label} ↗</a></li>)}
           </ul>
         </div>
       </div>
     </div>
     <hr class="rule" />
     <div class="bottom mono">
-      <span>© {year} SCOPE · {site.location}</span>
+      <span>© {year} SCOPE{site.location && ` · ${site.location}`}</span>
       <span>{site.competition}</span>
     </div>
   </div>

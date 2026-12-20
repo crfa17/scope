@@ -1,12 +1,36 @@
-// Team page content. Replace every [placeholder]. Only add photos/bios with each person's permission.
-// photo: put the file in public/media/team/ and set e.g. photo: '/media/team/alex.jpg'
-export type Member = { name: string; role: string; focus: string; bio: string; photo?: string };
+// Team page content. Only add photos with each person's permission.
+// photo: put the file in public/media/team/ and set e.g. photo: '/media/team/ayush.jpg'
+export type Member = { name: string; title: string; area: string; summary: string; bio: string; photo?: string };
 
 export const team: Member[] = [
-  { name: '[Member 1]', role: '[Computer vision]', focus: 'Defect detection model, training data', bio: '[One or two sentences: what they build on SCOPE and why they care about it.]' },
-  { name: '[Member 2]', role: '[Embedded & edge AI]', focus: 'On-board compute, model optimisation', bio: '[One or two sentences: what they build on SCOPE and why they care about it.]' },
-  { name: '[Member 3]', role: '[Aerospace & hardware]', focus: 'Airframe, payload mounting, flight testing', bio: '[One or two sentences: what they build on SCOPE and why they care about it.]' },
-  { name: '[Member 4]', role: '[Networking & product]', focus: 'Prioritisation and compression, outreach', bio: '[One or two sentences: what they build on SCOPE and why they care about it.]' },
+  {
+    name: 'Ayush',
+    title: 'Business Development Lead',
+    area: 'Business & strategy',
+    summary: 'Works out who needs SCOPE and how it becomes a viable product.',
+    bio: "Leads market research, commercial strategy and customer validation, translating SCOPE's technical capabilities into a viable business model.",
+  },
+  {
+    name: 'Chris Richard Francis',
+    title: 'Software Lead',
+    area: 'Software & systems',
+    summary: 'Builds the software that ties every part of SCOPE together.',
+    bio: "Develops SCOPE's software architecture, image processing pipeline and system integration, connecting the prioritization engine to the operator interface.",
+  },
+  {
+    name: 'Ethan',
+    title: 'Algorithm Lead',
+    area: 'Algorithms & optimization',
+    summary: 'Writes the logic that decides which data gets sent first.',
+    bio: 'Designs the mathematical models and optimization algorithms that determine which inspection data is prioritized under limited transmission capacity.',
+  },
+  {
+    name: 'Pranav',
+    title: 'Design & Validation Lead',
+    area: 'Engineering & validation',
+    summary: 'Designs the drone and tests whether SCOPE actually works.',
+    bio: "Develops the drone's CAD architecture and evaluates SCOPE's performance through dataset preparation, experimental testing and benchmarking.",
+  },
 ];
 
 export const advisors = [

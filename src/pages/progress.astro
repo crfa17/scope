@@ -10,7 +10,7 @@ const upcoming = timeline.filter((t) => t.state !== 'done');
   <PageHeader
     eyebrow="Progress"
     title="Development journal."
-    lead="What we've built, what we've measured, and what broke along the way. Updated as SCOPE develops."
+    lead="A record of what we have built, tested and learned. Updated as SCOPE develops."
   >
     <div class="meter mono" aria-label={`${done} of ${timeline.length} milestones complete`}>
       <span>{done}/{timeline.length} milestones</span>
@@ -23,7 +23,7 @@ const upcoming = timeline.filter((t) => t.state !== 'done');
     <div class="container split">
       <div class="stack-sm side">
         <p class="eyebrow">Timeline</p>
-        <h2 class="h2">From idea to flight.</h2>
+        <h2 class="h2">Development timeline.</h2>
       </div>
       <ol class="list-clean timeline">
         {timeline.map((e) => (
@@ -45,15 +45,15 @@ const upcoming = timeline.filter((t) => t.state !== 'done');
   <section class="section">
     <div class="container">
       <div class="section-head">
-        <p class="eyebrow">Prototypes & CAD</p>
-        <h2 class="h2">Hardware on the bench.</h2>
+        <p class="eyebrow">CAD and prototypes</p>
+        <h2 class="h2">Design and prototypes.</h2>
       </div>
       <div class="grid grid-3">
         {media.length > 0
           ? media.map((m) => (
               <figure class="fig reveal"><img src={m.src} alt={m.alt} loading="lazy" /><figcaption class="mono">{m.caption}</figcaption></figure>
             ))
-          : ['Prototype photo', 'CAD render', 'Test setup'].map((l) => <div class="placeholder reveal">{l}<br />coming soon</div>)}
+          : ['CAD render', 'Prototype photograph', 'Test setup'].map((l) => <div class="placeholder reveal">{l}<br />to be added</div>)}
       </div>
     </div>
   </section>
@@ -63,8 +63,8 @@ const upcoming = timeline.filter((t) => t.state !== 'done');
     <div class="container split">
       <div class="stack-sm side">
         <p class="eyebrow">Experimental findings</p>
-        <h2 class="h2">Numbers we'll stand behind.</h2>
-        <p class="muted">We only publish results we've measured and can repeat.</p>
+        <h2 class="h2">Experimental results.</h2>
+        <p class="muted">Results will be published here once they have been measured and repeated. Until then, the demonstration on this site is illustrative only.</p>
       </div>
       <div class="table reveal" role="table" aria-label="Experimental findings">
         <div class="row head mono" role="row"><span role="columnheader">Metric</span><span role="columnheader">Result</span></div>
@@ -83,8 +83,9 @@ const upcoming = timeline.filter((t) => t.state !== 'done');
     <div class="container">
       <div class="section-head">
         <p class="eyebrow">Challenges & solutions</p>
-        <h2 class="h2">What went wrong, and what we did.</h2>
+        <h2 class="h2">Technical challenges.</h2>
       </div>
+      {challenges.length === 0 && <div class="placeholder reveal ch-empty">Challenges and how we addressed them<br />to be added as development continues</div>}
       <div class="grid grid-3">
         {challenges.map((c, i) => (
           <article class="card reveal ch">
@@ -105,7 +106,7 @@ const upcoming = timeline.filter((t) => t.state !== 'done');
     <div class="container split">
       <div class="stack-sm side">
         <p class="eyebrow">Upcoming milestones</p>
-        <h2 class="h2">Next on the list.</h2>
+        <h2 class="h2">Upcoming milestones.</h2>
       </div>
       <ul class="list-clean next">
         {upcoming.map((u) => (
@@ -116,7 +117,7 @@ const upcoming = timeline.filter((t) => t.state !== 'done');
     <div class="container video">
       {videoEmbed
         ? <iframe src={videoEmbed} title="SCOPE innovation video" loading="lazy" allow="fullscreen; picture-in-picture" allowfullscreen></iframe>
-        : <div class="placeholder video-ph">Innovation video<br />coming soon</div>}
+        : <div class="placeholder video-ph">Innovation video<br />to be added</div>}
     </div>
   </section>
 </Base>

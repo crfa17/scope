@@ -1,0 +1,190 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+
+const domains = [
+  { k: 'Aerial', items: ['Desert inspection drone', 'Search and rescue UAV'] },
+  { k: 'Marine', items: ['Underwater inspection vehicle'] },
+  { k: 'Terrestrial', items: ['Industrial inspection rover'] },
+  { k: 'Orbital', items: ['Satellite platform'] },
+];
+
+const TBD = 'To be defined';
+const platforms = [
+  {
+    name: 'SCOPE Desert',
+    purpose: 'Remote infrastructure inspection in harsh environments',
+    status: 'Current focus',
+    state: 'active',
+    rows: [
+      ['Operating environment', 'Desert and remote regions: heat, dust, sand and strong sunlight'],
+      ['Physical characteristics', 'Being designed. See our first platform below'],
+      ['Sensor configuration', TBD],
+      ['Communication constraints', 'Long distances from infrastructure with limited or no cellular coverage'],
+      ['Intended application', 'Inspection of pipelines, power lines and remote facilities'],
+    ],
+  },
+  {
+    name: 'SCOPE Marine',
+    purpose: 'Underwater and offshore infrastructure inspection',
+    status: 'Future concept',
+    state: 'next',
+    rows: [
+      ['Operating environment', 'Offshore and subsea, around structures such as platforms and pipelines'],
+      ['Physical characteristics', TBD],
+      ['Sensor configuration', TBD],
+      ['Communication constraints', 'Radio barely travels through water; underwater links offer very little bandwidth'],
+      ['Intended application', 'Inspection of submerged and offshore assets'],
+    ],
+  },
+  {
+    name: 'SCOPE Rescue',
+    purpose: 'Emergency assessment and disaster response',
+    status: 'Future concept',
+    state: 'next',
+    rows: [
+      ['Operating environment', 'Disaster zones and areas affected by emergencies'],
+      ['Physical characteristics', TBD],
+      ['Sensor configuration', TBD],
+      ['Communication constraints', 'Networks may be damaged, overloaded or unavailable'],
+      ['Intended application', 'Prioritizing signs of people and hazards for responders'],
+    ],
+  },
+  {
+    name: 'SCOPE Orbital',
+    purpose: 'Prioritization of satellite and scientific observations',
+    status: 'Future concept',
+    state: 'next',
+    rows: [
+      ['Operating environment', 'Earth orbit and beyond'],
+      ['Physical characteristics', TBD],
+      ['Sensor configuration', TBD],
+      ['Communication constraints', 'Short contact windows with ground stations and limited downlink capacity'],
+      ['Intended application', 'Sending the most scientifically valuable observations first'],
+    ],
+  },
+];
+---
+<Base title="Platforms" description="SCOPE is being developed as a modular intelligence layer for aerial, marine, terrestrial and orbital platforms.">
+  <PageHeader
+    eyebrow="Platforms"
+    title="One engine.<br />Multiple platforms."
+    lead="SCOPE is being developed as a modular intelligence layer capable of operating across different physical platforms."
+  />
+
+  <section class="section">
+    <div class="container split">
+      <div class="stack-sm">
+        <p class="eyebrow">The approach</p>
+        <h2 class="h2">A shared core, adapted to each mission.</h2>
+      </div>
+      <p class="lead wide reveal">Each platform is designed around the environmental conditions, sensors and operational requirements of its intended mission, while sharing the underlying prioritization engine.</p>
+    </div>
+
+    <div class="container">
+      <div class="tree reveal" role="img" aria-label="SCOPE Core connects to four platform domains: Aerial (desert inspection drone, search and rescue UAV), Marine (underwater inspection vehicle), Terrestrial (industrial inspection rover) and Orbital (satellite platform).">
+        <div class="core"><span class="mono dim">Shared engine</span><strong>SCOPE Core</strong></div>
+        <div class="branches">
+          {domains.map((d) => (
+            <div class="branch">
+              <div class="domain">{d.k}</div>
+              <ul class="list-clean">
+                {d.items.map((it) => <li>{it}</li>)}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Platform concepts</p>
+        <h2 class="h2">Platform concepts.</h2>
+        <p class="lead">One platform is in active development. The others are concepts that show where the same engine could apply.</p>
+      </div>
+      <div class="grid grid-2">
+        {platforms.map((p) => (
+          <article class={`platform reveal ${p.state === 'active' ? 'current' : ''}`}>
+            <div class="placeholder render">{p.name} render<br />to be added</div>
+            <div class="p-body">
+              <div class="p-head">
+                <h3 class="h3">{p.name}</h3>
+                <span class="tag" data-state={p.state}>{p.status}</span>
+              </div>
+              <p class="purpose">{p.purpose}</p>
+              <dl class="p-spec">
+                {p.rows.map(([k, v]) => (
+                  <div><dt>{k}</dt><dd class={v === TBD ? 'tbd' : ''}>{v}</dd></div>
+                ))}
+              </dl>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container split">
+      <div class="stack-sm">
+        <p class="eyebrow">SCOPE Desert</p>
+        <h2 class="h2">Our first platform.</h2>
+      </div>
+      <div class="first reveal">
+        <p class="lead">Our initial application focuses on aerial infrastructure inspection in remote desert environments, where communication limitations, environmental exposure and inspection reliability present interconnected engineering challenges.</p>
+        <p class="muted">Hardware specifications will be published once components have been selected and tested.</p>
+      </div>
+    </div>
+    <div class="container cad">
+      <div class="placeholder cad-main">CAD render of the drone<br />to be added</div>
+      <div class="placeholder">Exploded view<br />to be added</div>
+      <div class="placeholder">Payload detail<br />to be added</div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .lead.wide { max-width: 52ch; }
+
+  .tree { margin-top: clamp(48px, 7vw, 80px); display: grid; justify-items: center; }
+  .core { display: grid; gap: 4px; text-align: center; padding: 18px 32px; border: 1px solid var(--white); border-radius: 12px; background: var(--graphite); position: relative; }
+  .core .mono { font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  .core strong { font: 600 1.3rem/1.1 var(--font-display); letter-spacing: -0.02em; }
+  .branches { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding-top: 40px; position: relative; }
+  .branches::before { content: ''; position: absolute; top: 0; left: 50%; width: 1px; height: 20px; background: #444; }
+  .branches::after { content: ''; position: absolute; top: 20px; left: 12.5%; right: 12.5%; height: 1px; background: #444; }
+  .branch { position: relative; display: grid; gap: 10px; align-content: start; }
+  .branch::before { content: ''; position: absolute; top: -20px; left: 50%; width: 1px; height: 20px; background: #444; }
+  .domain { text-align: center; padding: 12px; border: 1px solid #3a3a3a; border-radius: 10px; font: 500 1rem var(--font-display); background: var(--obsidian); }
+  .branch li { font-size: 0.82rem; color: var(--silver-2); text-align: center; padding: 10px; border: 1px dashed #2e2e2e; border-radius: 8px; }
+  @media (max-width: 760px) {
+    .branches { grid-template-columns: 1fr 1fr; }
+    .branches::after { left: 25%; right: 25%; }
+  }
+  @media (max-width: 460px) {
+    .branches { grid-template-columns: 1fr; gap: 24px; }
+    .branches::after, .branch::before { display: none; }
+  }
+
+  .platform { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--graphite); display: grid; align-content: start; }
+  .platform.current { border-color: #555; }
+  .render { aspect-ratio: 16/9; min-height: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+  .p-body { padding: clamp(20px, 2.4vw, 28px); display: grid; gap: 12px; }
+  .p-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .purpose { color: var(--silver-2); }
+  .p-spec { margin: 8px 0 0; display: grid; }
+  .p-spec > div { display: grid; grid-template-columns: 170px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 0.86rem; }
+  .p-spec dt { color: var(--silver); font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.04em; padding-top: 2px; }
+  .p-spec dd { margin: 0; color: var(--silver-2); }
+  .p-spec dd.tbd { color: #666; font-style: italic; }
+  @media (max-width: 520px) { .p-spec > div { grid-template-columns: 1fr; gap: 2px; } }
+
+  .first { display: grid; gap: 16px; }
+  .cad { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 16px; margin-top: 48px; }
+  .cad .placeholder { min-height: 0; }
+  .cad-main { grid-row: span 2; aspect-ratio: 4/3; }
+  @media (max-width: 760px) { .cad { grid-template-columns: 1fr; grid-template-rows: none; } .cad-main { grid-row: auto; } .cad .placeholder { aspect-ratio: 16/9; } }
+</style>

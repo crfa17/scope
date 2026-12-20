@@ -1,12 +1,21 @@
 ---
-// Conceptual demo: how SCOPE spends a limited bandwidth budget vs. sending frames in order.
-// Thresholds and sizes are illustrative, NOT measured SCOPE performance.
-const D = [3, 9, 16, 21];
-const R = [1, 2, 5, 7, 11, 12, 14, 18, 19, 23];
-const frames = Array.from({ length: 24 }, (_, i) => (D.includes(i) ? 'defect' : R.includes(i) ? 'redundant' : 'coverage'));
-const lanes = [
-  { id: 'naive', title: 'Send everything in order', sub: 'Full quality, capture order, no filtering' },
-  { id: 'scope', title: 'SCOPE', sub: 'Defects first · new coverage compressed · repeats skipped' },
+// "Experience SCOPE": conceptual comparison of four transmission strategies under a bandwidth limit.
+// Sizes and thresholds are illustrative, NOT measured SCOPE performance.
+const uid = `d${Math.random().toString(36).slice(2, 8)}`;
+
+// 24 captured frames covering 16 sections. Redundant frames re-capture a section already seen.
+const frames: { t: 'defect' | 'coverage' | 'redundant' | 'evidence'; s: number }[] = [
+  { t: 'coverage', s: 0 }, { t: 'redundant', s: 0 }, { t: 'coverage', s: 1 }, { t: 'defect', s: 2 }, { t: 'redundant', s: 2 }, { t: 'coverage', s: 3 },
+  { t: 'evidence', s: 4 }, { t: 'coverage', s: 5 }, { t: 'redundant', s: 5 }, { t: 'defect', s: 6 }, { t: 'coverage', s: 7 }, { t: 'redundant', s: 7 },
+  { t: 'coverage', s: 8 }, { t: 'evidence', s: 9 }, { t: 'coverage', s: 10 }, { t: 'redundant', s: 10 }, { t: 'defect', s: 11 }, { t: 'coverage', s: 12 },
+  { t: 'redundant', s: 12 }, { t: 'evidence', s: 13 }, { t: 'coverage', s: 14 }, { t: 'defect', s: 15 }, { t: 'redundant', s: 15 }, { t: 'redundant', s: 14 },
+];
+const typeLabel = { defect: 'Potential defect', coverage: 'New coverage', redundant: 'Redundant', evidence: 'Insufficient evidence' };
+const strategies = [
+  { id: 'sequential', label: 'Sequential', sub: 'Full quality, in capture order' },
+  { id: 'uniform', label: 'Uniform compression', sub: 'Every frame, same quality' },
+  { id: 'defect', label: 'Defect-only', sub: 'Only frames with a suspected defect' },
+  { id: 'scope', label: 'SCOPE', sub: 'Prioritized with coverage context' },
 ];
 const presets = [
   { v: 0.8, label: 'Remote site' },
@@ -14,66 +23,107 @@ const presets = [
   { v: 12, label: 'Good link' },
 ];
 ---
-<div class="demo card" data-demo>
+<div class="demo card" data-demo data-frames={JSON.stringify(frames)}>
   <div class="controls">
-    <div class="ctrl-head">
-      <label for="bw" class="eyebrow">Available bandwidth</label>
-      <output for="bw" class="bw-val"><span data-bw>3.0</span><small>Mbps</small></output>
-    </div>
-    <input id="bw" type="range" min="0.5" max="12" step="0.1" value="3" />
-    <div class="presets">
-      {presets.map((p) => <button type="button" class="preset" data-preset={p.v}>{p.label} <span class="dim">{p.v} Mbps</span></button>)}
-    </div>
-    <p class="note">One inspection pass = 24 frames. The uplink is open for a 4-second window. Each full-quality frame ≈ 2 Mb.</p>
-  </div>
-
-  <div class="lanes">
-    {lanes.map((lane) => (
-      <div class="lane" data-lane={lane.id}>
-        <div class="lane-head">
-          <div>
-            <h3 class="lane-title">{lane.title}</h3>
-            <p class="lane-sub">{lane.sub}</p>
-          </div>
-          <div class="score">
-            <span class="score-num" data-defects>0/4</span>
-            <span class="score-lbl">defects delivered</span>
-          </div>
+    <div class="ctrl-row">
+      <div class="ctrl-bw">
+        <div class="ctrl-head">
+          <label for={`${uid}-bw`} class="eyebrow">Available bandwidth</label>
+          <output for={`${uid}-bw`} class="bw-val"><span data-bw>3.0</span><small>Mbps</small></output>
         </div>
-        <div class="tiles">
-          {frames.map((type, i) => (
-            <div class={`tile t-${type}`} data-type={type} data-i={i}>
-              <div class="img"><span class="pipe"></span>{type === 'defect' && <span class="spot"></span>}</div>
-              <span class="badge"></span>
-            </div>
+        <input id={`${uid}-bw`} type="range" min="0.5" max="12" step="0.1" value="3" data-slider />
+        <div class="presets">
+          {presets.map((p) => <button type="button" class="chip" data-preset={p.v}>{p.label} <span class="dim">{p.v} Mbps</span></button>)}
+        </div>
+      </div>
+      <div class="ctrl-strategy">
+        <p class="eyebrow" id={`${uid}-strat`}>Transmission strategy</p>
+        <div class="seg" role="group" aria-labelledby={`${uid}-strat`}>
+          {strategies.map((s) => (
+            <button type="button" class="seg-btn" data-strategy={s.id} aria-pressed={s.id === 'scope' ? 'true' : 'false'}>
+              <strong>{s.label}</strong><span>{s.sub}</span>
+            </button>
           ))}
         </div>
-        <div class="budget" aria-hidden="true">
-          <span class="seg seg-defect"></span><span class="seg seg-coverage"></span><span class="seg seg-redundant"></span>
-        </div>
-        <dl class="kv stats">
-          <dt>Coverage frames</dt><dd data-coverage>—</dd>
-          <dt>Data used</dt><dd data-used>—</dd>
-          <dt>All defects arrive in</dt><dd data-time>—</dd>
-        </dl>
       </div>
-    ))}
+    </div>
+    <p class="note">One mission segment: 24 frames over 16 sections of infrastructure (48 Mb captured). The link is open for 4 seconds. Select any frame to see why it was handled the way it was.</p>
+  </div>
+
+  <div class="body">
+    <div class="main">
+      <div class="tiles" role="group" aria-label="Captured frames">
+        {frames.map((f, i) => (
+          <button type="button" class={`tile t-${f.t}`} data-i={i} aria-pressed={i === 3 ? 'true' : 'false'} aria-label={`Frame ${i + 1}, ${typeLabel[f.t]}`}>
+            <span class="img"><span class="pipe"></span>{f.t === 'defect' && <span class="spot"></span>}</span>
+            <span class="badge"></span>
+          </button>
+        ))}
+      </div>
+
+      <div class="sections">
+        <div class="sec-head mono"><span>Inspection coverage by section</span><span data-cov-pct>0%</span></div>
+        <div class="sec-strip" aria-hidden="true">
+          {Array.from({ length: 16 }, (_, i) => <span class="sec" data-sec={i}></span>)}
+        </div>
+      </div>
+
+      <dl class="metrics">
+        <div><dt>Defects confirmed</dt><dd data-m="defects">0/4</dd></div>
+        <div><dt>Inspectable coverage</dt><dd data-m="coverage">0%</dd></div>
+        <div><dt>Unverified sections</dt><dd data-m="unverified">0</dd><small data-m="unverified-note"></small></div>
+        <div><dt>Data sent</dt><dd data-m="data">0 Mb</dd><small>of 48 Mb captured</small></div>
+      </dl>
+    </div>
+
+    <aside class="detail" aria-live="polite">
+      <p class="eyebrow">Frame detail</p>
+      <h3 class="h3" data-d="title">Frame 4</h3>
+      <p class="d-type mono" data-d="type"></p>
+      <div class="zoom">
+        <figure><div class="ztile" data-d="orig"><span class="img"><span class="pipe"></span><span class="spot"></span></span></div><figcaption class="mono">Captured</figcaption></figure>
+        <figure><div class="ztile" data-d="recv"><span class="img"><span class="pipe"></span><span class="spot"></span></span><span class="none mono">Not received</span></div><figcaption class="mono" data-d="recv-cap">Received</figcaption></figure>
+      </div>
+      <dl class="kv d-kv">
+        <dt>Decision</dt><dd data-d="decision"></dd>
+        <dt>Size</dt><dd data-d="size"></dd>
+      </dl>
+      <p class="reason" data-d="reason"></p>
+    </aside>
+  </div>
+
+  <div class="compare">
+    <p class="eyebrow">All four strategies at this bandwidth</p>
+    <div class="ctable" role="table" aria-label="Strategy comparison">
+      <div class="crow chead mono" role="row">
+        <span role="columnheader">Strategy</span><span role="columnheader">Defects</span><span role="columnheader">Coverage</span><span role="columnheader">Unverified</span><span role="columnheader">Data</span>
+      </div>
+      {strategies.map((s) => (
+        <button type="button" class="crow" role="row" data-row={s.id}>
+          <span role="cell">{s.label}</span><span role="cell" class="mono" data-c="defects"></span><span role="cell" class="mono" data-c="coverage"></span><span role="cell" class="mono" data-c="unverified"></span><span role="cell" class="mono" data-c="data"></span>
+        </button>
+      ))}
+    </div>
   </div>
 
   <ul class="legend list-clean mono">
-    <li><i class="lg lg-defect"></i>Detected defect · high quality</li>
-    <li><i class="lg lg-coverage"></i>New coverage · compressed</li>
-    <li><i class="lg lg-redundant"></i>Redundant frame · skipped</li>
-    <li><i class="lg lg-drop"></i>Not sent in window</li>
+    <li><i class="lg lg-defect"></i>Potential defect</li>
+    <li><i class="lg lg-coverage"></i>New inspectable coverage</li>
+    <li><i class="lg lg-redundant"></i>Redundant information</li>
+    <li><i class="lg lg-evidence"></i>Insufficient evidence</li>
+    <li><i class="lg lg-drop"></i>Not received</li>
   </ul>
-  <p class="note disclaimer">Conceptual demonstration with illustrative thresholds, not measured SCOPE performance.</p>
+  <p class="note disclaimer">Conceptual demonstration with illustrative thresholds and imagery, not measured SCOPE performance.</p>
 </div>
 
 <style>
   .demo { padding: 0; overflow: hidden; }
-  .controls { padding: clamp(20px, 3vw, 32px); border-bottom: 1px solid var(--line); display: grid; gap: 14px; }
+  .controls { padding: clamp(20px, 3vw, 32px); border-bottom: 1px solid var(--line); display: grid; gap: 18px; }
+  .ctrl-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(20px, 4vw, 48px); align-items: start; }
+  @media (max-width: 900px) { .ctrl-row { grid-template-columns: 1fr; } }
+  .ctrl-bw { display: grid; gap: 12px; }
   .ctrl-head { display: flex; justify-content: space-between; align-items: baseline; }
-  .bw-val { font: 500 clamp(2rem, 4vw, 2.75rem)/1 var(--font-mono); letter-spacing: -0.03em; }
+  .bw-val { font: 500 clamp(1.8rem, 3.5vw, 2.5rem)/1 var(--font-mono); letter-spacing: -0.03em; }
   .bw-val small { font-size: 0.8rem; color: var(--silver); margin-left: 6px; letter-spacing: 0.04em; }
 
   input[type='range'] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; cursor: pointer; }
@@ -84,52 +134,91 @@ const presets = [
   input[type='range']::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--white); border: 4px solid var(--obsidian); box-shadow: 0 0 0 1px var(--white); }
 
   .presets { display: flex; flex-wrap: wrap; gap: 8px; }
-  .preset { font: 500 0.8rem/1 var(--font-body); color: var(--silver-2); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; cursor: pointer; transition: border-color 150ms, color 150ms; }
-  .preset:hover, .preset[aria-pressed='true'] { border-color: #666; color: var(--white); }
-  .preset .dim { font-family: var(--font-mono); font-size: 0.7rem; margin-left: 4px; }
+  .chip { font: 500 0.8rem/1 var(--font-body); color: var(--silver-2); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; cursor: pointer; transition: border-color 150ms, color 150ms; }
+  .chip:hover, .chip[aria-pressed='true'] { border-color: #666; color: var(--white); }
+  .chip .dim { font-family: var(--font-mono); font-size: 0.7rem; margin-left: 4px; }
 
-  .lanes { display: grid; grid-template-columns: 1fr 1fr; }
-  .lane { padding: clamp(20px, 3vw, 32px); display: grid; gap: 18px; align-content: start; }
-  .lane + .lane { border-left: 1px solid var(--line); background: rgba(255,255,255,0.012); }
-  @media (max-width: 860px) { .lanes { grid-template-columns: 1fr; } .lane + .lane { border-left: 0; border-top: 1px solid var(--line); } }
-  .lane-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
-  .lane-title { font-size: 1.15rem; letter-spacing: -0.02em; }
-  [data-lane='scope'] .lane-title { font-family: var(--font-mono); font-weight: 500; letter-spacing: 0.12em; }
-  .lane-sub { color: var(--silver); font-size: 0.82rem; margin-top: 4px; }
-  .score { text-align: right; flex-shrink: 0; }
-  .score-num { display: block; font: 500 1.75rem/1 var(--font-mono); letter-spacing: -0.03em; transition: color 200ms; }
-  .score-num.good { color: var(--ok); }
-  .score-num.bad { color: var(--defect); }
-  .score-lbl { font-size: 0.72rem; color: var(--silver); }
+  .ctrl-strategy { display: grid; gap: 12px; }
+  .seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .seg-btn { text-align: left; display: grid; gap: 3px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--obsidian); color: var(--silver-2); cursor: pointer; transition: border-color 150ms, background 150ms, color 150ms; }
+  .seg-btn strong { font: 500 0.9rem/1.2 var(--font-display); }
+  .seg-btn span { font-size: 0.72rem; color: var(--silver); line-height: 1.3; }
+  .seg-btn:hover { border-color: #555; }
+  .seg-btn[aria-pressed='true'] { border-color: var(--white); color: var(--white); background: #1e1e1e; }
 
-  .tiles { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
-  .tile { position: relative; aspect-ratio: 1; border-radius: 4px; overflow: hidden; background: #111; outline: 1px solid transparent; transition: outline-color 250ms, opacity 250ms; }
+  .body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; border-bottom: 1px solid var(--line); }
+  @media (max-width: 960px) { .body { grid-template-columns: 1fr; } }
+  .main { padding: clamp(20px, 3vw, 32px); display: grid; gap: 22px; align-content: start; min-width: 0; }
+
+  .tiles { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  @media (max-width: 560px) { .tiles { grid-template-columns: repeat(6, 1fr); } }
+  .tile { position: relative; aspect-ratio: 1; border-radius: 5px; overflow: hidden; background: #111; border: 0; padding: 0; cursor: pointer; outline: 1.5px solid transparent; outline-offset: -1.5px; transition: outline-color 200ms, transform 150ms; }
+  .tile:hover { transform: translateY(-1px); }
+  .tile[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--obsidian), 0 0 0 3.5px var(--white); }
   .img { position: absolute; inset: 0; transition: filter 300ms var(--ease), opacity 300ms var(--ease); }
-  .pipe { position: absolute; inset: 18% -10%; border-radius: 3px;
-    background: linear-gradient(to bottom, #2a2a2a, #6d6d6d 30%, #a9a9a9 45%, #5a5a5a 70%, #262626);
-    transform: rotate(var(--rot, -8deg)); }
+  .pipe { position: absolute; inset: 18% -10%; border-radius: 3px; background: linear-gradient(to bottom, #2a2a2a, #6d6d6d 30%, #a9a9a9 45%, #5a5a5a 70%, #262626); transform: rotate(var(--rot, -8deg)); }
   .tile:nth-child(3n) .pipe { --rot: 6deg; inset: 26% -10% 14%; }
   .tile:nth-child(4n) .pipe { --rot: -2deg; inset: 12% -10% 30%; }
-  .spot { position: absolute; width: 38%; height: 30%; left: 34%; top: 38%; border-radius: 50%;
-    background: radial-gradient(circle, #ff7a45 0%, #b3471f 45%, transparent 72%); mix-blend-mode: screen; }
-  .badge { position: absolute; left: 3px; bottom: 3px; font: 500 0.5rem/1 var(--font-mono); letter-spacing: 0.04em; padding: 2px 3px; border-radius: 2px; background: rgba(8,8,8,0.8); color: var(--white); }
+  .spot { position: absolute; width: 38%; height: 30%; left: 34%; top: 38%; border-radius: 50%; background: radial-gradient(circle, #ff7a45 0%, #b3471f 45%, transparent 72%); mix-blend-mode: screen; }
+  .t-evidence .img { filter: blur(3.5px) brightness(1.9) contrast(0.55); }
+  .t-evidence::before { content: ''; position: absolute; inset: 0; z-index: 1; background: radial-gradient(circle at 65% 35%, rgba(255,255,255,0.55), transparent 45%); pointer-events: none; }
+  .badge { position: absolute; left: 3px; bottom: 3px; font: 500 0.52rem/1 var(--font-mono); letter-spacing: 0.04em; padding: 2px 3px; border-radius: 2px; background: rgba(8,8,8,0.82); color: var(--white); }
   .badge:empty { display: none; }
 
   .tile[data-state='hq'] { outline-color: var(--defect); }
-  .tile[data-state='hq-plain'] { outline-color: #555; }
-  .tile[data-state='compressed'] { outline-color: rgba(91,157,255,0.7); }
-  .tile[data-state='skipped'] .img { opacity: 0.12; }
+  .tile[data-state='full'] { outline-color: #666; }
+  .tile[data-state='compressed'] { outline-color: rgba(91,157,255,0.8); }
+  .tile[data-state='flagged'] { outline-color: var(--evidence); }
   .tile[data-state='skipped'] { background: repeating-linear-gradient(135deg, #121212 0 4px, #191919 4px 8px); }
-  .tile[data-state='dropped'] .img, .tile[data-state='queued'] .img { opacity: 0.08; }
+  .tile[data-state='skipped'] .img { opacity: 0.12; }
+  .tile[data-state='held'] .img, .tile[data-state='dropped'] .img { opacity: 0.1; }
   .tile[data-state='dropped']::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top right, transparent 48%, rgba(255,107,61,0.5) 49% 51%, transparent 52%); }
 
-  .budget { display: flex; height: 6px; border-radius: 3px; background: #1f1f1f; overflow: hidden; }
-  .seg { height: 100%; width: 0; transition: width 300ms var(--ease); }
-  .seg-defect { background: var(--defect); }
-  .seg-coverage { background: var(--coverage); }
-  .seg-redundant { background: #555; }
-  .stats { font-size: 0.75rem; }
-  .stats dd { text-align: right; }
+  .sections { display: grid; gap: 10px; }
+  .sec-head { display: flex; justify-content: space-between; font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--silver); }
+  .sec-strip { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; height: 22px; }
+  .sec { border-radius: 2px; background: repeating-linear-gradient(135deg, #151515 0 3px, #202020 3px 6px); transition: background 250ms; }
+  .sec[data-state='inspected'] { background: rgba(91,157,255,0.6); }
+  .sec[data-state='defect'] { background: var(--defect); }
+  .sec[data-state='flagged'] { background: var(--evidence); }
+
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; margin: 0; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  @media (max-width: 640px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+  .metrics > div { background: var(--graphite); padding: 14px; display: grid; gap: 4px; align-content: start; }
+  .metrics dt { font-size: 0.72rem; color: var(--silver); }
+  .metrics dd { margin: 0; font: 500 1.4rem/1.1 var(--font-mono); letter-spacing: -0.03em; }
+  .metrics small { font-size: 0.68rem; color: #777; }
+  .metrics dd.good { color: var(--ok); }
+  .metrics dd.bad { color: var(--defect); }
+
+  .detail { padding: clamp(20px, 3vw, 28px); border-left: 1px solid var(--line); display: grid; gap: 12px; align-content: start; background: rgba(255,255,255,0.012); }
+  @media (max-width: 960px) { .detail { border-left: 0; border-top: 1px solid var(--line); } }
+  .d-type { font-size: 0.72rem; letter-spacing: 0.04em; color: var(--silver); }
+  .d-type[data-type='defect'] { color: var(--defect); }
+  .d-type[data-type='coverage'] { color: var(--coverage); }
+  .d-type[data-type='evidence'] { color: var(--evidence); }
+  .zoom { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0; }
+  .zoom figure { margin: 0; display: grid; gap: 6px; }
+  .zoom figcaption { font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--silver); }
+  .ztile { position: relative; aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: #111; border: 1px solid var(--line); }
+  .ztile .spot { display: none; }
+  .ztile[data-type='defect'] .spot { display: block; }
+  .ztile[data-type='evidence'] .img { filter: blur(5px) brightness(1.9) contrast(0.55); }
+  .ztile .none { position: absolute; inset: 0; display: none; place-items: center; font-size: 0.62rem; color: #666; letter-spacing: 0.06em; text-transform: uppercase; }
+  .ztile[data-received='false'] .img { opacity: 0.08; }
+  .ztile[data-received='false'] .none { display: grid; }
+  .d-kv { font-size: 0.75rem; row-gap: 8px; }
+  .card .reason { font-size: 0.88rem; color: var(--silver-2); }
+
+  .compare { padding: clamp(20px, 3vw, 32px); display: grid; gap: 12px; }
+  .ctable { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .crow { display: grid; grid-template-columns: 1.6fr repeat(4, 1fr); gap: 10px; align-items: center; width: 100%; padding: 11px 14px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--silver-2); text-align: left; font: 400 0.86rem/1.3 var(--font-body); cursor: pointer; transition: background 150ms; }
+  .crow .mono { font-size: 0.8rem; }
+  .crow:hover { background: #1d1d1d; }
+  .crow.active { background: #222; color: var(--white); }
+  .chead { border-top: 0; background: var(--obsidian); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--silver); cursor: default; }
+  .chead:hover { background: var(--obsidian); }
+  @media (max-width: 560px) { .crow { grid-template-columns: 1.4fr repeat(4, 1fr); gap: 6px; padding: 10px; font-size: 0.78rem; } .crow .mono { font-size: 0.7rem; } }
 
   .legend { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 18px clamp(20px, 3vw, 32px); border-top: 1px solid var(--line); font-size: 0.68rem; color: var(--silver-2); letter-spacing: 0.04em; }
   .legend li { display: flex; align-items: center; gap: 8px; }
@@ -137,41 +226,128 @@ const presets = [
   .lg-defect { outline: 1.5px solid var(--defect); }
   .lg-coverage { outline: 1.5px solid var(--coverage); }
   .lg-redundant { background: repeating-linear-gradient(135deg, #222 0 2px, #444 2px 4px); }
+  .lg-evidence { outline: 1.5px solid var(--evidence); }
   .lg-drop { background: linear-gradient(to top right, transparent 44%, var(--defect) 45% 55%, transparent 56%); outline: 1px solid #333; }
   .disclaimer { padding: 0 clamp(20px, 3vw, 32px) 20px; }
 </style>
 
 <script>
-  const WINDOW_S = 4;
-  const FULL_MB = 2;
+  type FType = 'defect' | 'coverage' | 'redundant' | 'evidence';
+  type Frame = { t: FType; s: number };
+  type Strategy = 'sequential' | 'uniform' | 'defect' | 'scope';
+  type Decision = { state: string; q: number; mb: number; badge: string; decision: string; reason: string };
+  type Result = { decisions: Decision[]; defects: number; inspected: number; secState: string[]; unverified: number; flagged: boolean; mb: number };
 
-  function run(root: HTMLElement) {
-    const slider = root.querySelector<HTMLInputElement>('#bw')!;
-    const out = root.querySelector<HTMLElement>('[data-bw]')!;
-    const presets = root.querySelectorAll<HTMLButtonElement>('[data-preset]');
-    const lanes = {
-      naive: root.querySelector<HTMLElement>('[data-lane="naive"]')!,
-      scope: root.querySelector<HTMLElement>('[data-lane="scope"]')!,
+  const WINDOW_S = 4, FULL = 2, SECTIONS = 16, FLAG_MB = 0.05;
+  const Q_DEFECT = 0.5;   // illustrative: below this, a defect can't be confirmed
+  const Q_COVER = 0.15;   // illustrative: below this, a section isn't inspectable
+  const TYPE_LABEL: Record<FType, string> = { defect: 'Potential defect', coverage: 'New coverage', redundant: 'Redundant information', evidence: 'Insufficient evidence' };
+  const pct = (q: number) => `Q${Math.round(q * 100)}`;
+
+  function simulate(frames: Frame[], strategy: Strategy, budget: number): Result {
+    const d: Decision[] = frames.map(() => ({ state: 'dropped', q: 0, mb: 0, badge: '', decision: 'Not received', reason: '' }));
+    let left = budget;
+    const take = (i: number, q: number, state: string, decision: string, reason: string, mb = FULL * q) => {
+      d[i] = { state, q, mb, badge: q >= 0.99 ? 'FULL' : pct(q), decision, reason };
+      left -= mb;
     };
 
-    const fmtS = (s: number) => (s < 10 ? s.toFixed(1) : Math.round(s).toString()) + ' s';
-
-    function paint(lane: HTMLElement, states: { state: string; badge: string; blur?: number }[], r: { defects: number; covLabel: string; used: number; budget: number; mix: number[]; time: number }) {
-      lane.querySelectorAll<HTMLElement>('.tile').forEach((t, i) => {
-        const s = states[i];
-        t.dataset.state = s.state;
-        t.querySelector('.badge')!.textContent = s.badge;
-        (t.querySelector('.img') as HTMLElement).style.filter = s.blur ? `blur(${s.blur}px) contrast(${1 - s.blur * 0.08})` : '';
+    if (strategy === 'sequential') {
+      frames.forEach((f, i) => {
+        if (left >= FULL - 1e-9) take(i, 1, f.t === 'defect' ? 'hq' : 'full', 'Sent at full quality', 'Sent in capture order. Every frame is treated the same, including repeats.');
+        else d[i].reason = "The link window closed before this frame's turn in the queue.";
       });
-      const num = lane.querySelector<HTMLElement>('[data-defects]')!;
-      num.textContent = `${r.defects}/4`;
-      num.classList.toggle('good', r.defects === 4);
-      num.classList.toggle('bad', r.defects < 4);
-      lane.querySelector('[data-coverage]')!.textContent = r.covLabel;
-      lane.querySelector('[data-used]')!.textContent = `${r.used.toFixed(1)} / ${r.budget.toFixed(1)} Mb`;
-      lane.querySelector('[data-time]')!.textContent = fmtS(r.time);
-      const segs = lane.querySelectorAll<HTMLElement>('.seg');
-      r.mix.forEach((mb, i) => (segs[i].style.width = `${Math.min(100, (mb / r.budget) * 100)}%`));
+    } else if (strategy === 'uniform') {
+      const q = Math.min(1, budget / (frames.length * FULL));
+      frames.forEach((f, i) => {
+        const why = f.t === 'defect' && q < Q_DEFECT
+          ? `Every frame is compressed equally to ${pct(q)}. At this level the suspected defect is too degraded to confirm.`
+          : `Every frame is compressed equally to ${pct(q)}, whether it shows a defect, new ground or a repeat.`;
+        take(i, q, f.t === 'defect' ? 'hq' : 'compressed', `Sent at ${pct(q)}`, why);
+      });
+    } else if (strategy === 'defect') {
+      frames.forEach((f, i) => {
+        if (f.t !== 'defect') { d[i] = { ...d[i], state: 'skipped', badge: '', decision: 'Not sent', reason: "Not a suspected defect, so it is never sent. The operator can't tell whether this section was actually inspected." }; return; }
+        if (left >= FULL - 1e-9) take(i, 1, 'hq', 'Sent at full quality', 'Suspected defect, sent at full quality.');
+        else d[i].reason = 'Suspected defect, but the link window closed before it could be sent.';
+      });
+    } else {
+      // SCOPE: 1) flags for unverifiable sections, 2) defects at full quality, 3) new coverage shares the rest, 4) repeats skipped.
+      frames.forEach((f, i) => {
+        if (f.t === 'evidence' && left >= FLAG_MB) {
+          d[i] = { state: 'flagged', q: 0, mb: FLAG_MB, badge: 'FLAG', decision: 'Flag + thumbnail sent', reason: 'The image is too blurred to verify this section. SCOPE sends a small flag so the section is reported as unverified and can be re-inspected.' };
+          left -= FLAG_MB;
+        }
+      });
+      frames.forEach((f, i) => {
+        if (f.t !== 'defect') return;
+        if (left >= FULL - 1e-9) take(i, 1, 'hq', 'Sent first at full quality', 'Suspected defect. Sent ahead of everything else at the highest quality.');
+        else { d[i] = { ...d[i], state: 'held', badge: 'NEXT', decision: 'Held, sent next', reason: 'Suspected defect. First in line when more capacity is available.' }; }
+      });
+      const cov = frames.map((f, i) => (f.t === 'coverage' ? i : -1)).filter((i) => i >= 0);
+      const evenQ = Math.min(1, Math.max(0, left) / (cov.length * FULL));
+      const n = evenQ >= Q_COVER ? cov.length : Math.floor(Math.max(0, left) / (Q_COVER * FULL) + 1e-9);
+      const q = evenQ >= Q_COVER ? evenQ : Q_COVER;
+      cov.forEach((i, k) => {
+        if (k < n) take(i, q, 'compressed', q >= 0.99 ? 'Sent at full quality' : `Compressed to ${pct(q)}`, q >= 0.99 ? 'New coverage. There is enough capacity to send it at full quality.' : `New coverage. Compressed to ${pct(q)} so every new section fits in the remaining capacity.`);
+        else d[i] = { ...d[i], state: 'held', badge: 'HOLD', decision: 'Held on board', reason: 'New coverage. Not enough capacity right now, so it is kept on board and the section is reported as pending.' };
+      });
+      frames.forEach((f, i) => {
+        if (f.t === 'redundant') d[i] = { state: 'skipped', q: 0, mb: 0, badge: 'SKIP', decision: 'Skipped live', reason: `Shows section S${f.s + 1} again without new information. Kept on board for the full archive.` };
+      });
+    }
+
+    // Section outcome
+    const secState = Array(SECTIONS).fill('unknown');
+    let defects = 0;
+    frames.forEach((f, i) => {
+      const r = d[i];
+      if (r.mb <= 0 || f.t === 'evidence') return;
+      if (f.t === 'defect' && r.q >= Q_DEFECT) { secState[f.s] = 'defect'; defects++; }
+      else if (r.q >= Q_COVER && secState[f.s] === 'unknown') secState[f.s] = 'inspected';
+    });
+    const inspected = secState.filter((s) => s !== 'unknown').length;
+    const flagged = strategy === 'scope';
+    if (flagged) secState.forEach((s, i) => { if (s === 'unknown') secState[i] = 'flagged'; });
+    const mb = d.reduce((a, r) => a + r.mb, 0);
+    return { decisions: d, defects, inspected, secState, unverified: SECTIONS - inspected, flagged, mb };
+  }
+
+  function run(root: HTMLElement) {
+    const frames: Frame[] = JSON.parse(root.dataset.frames!);
+    const slider = root.querySelector<HTMLInputElement>('[data-slider]')!;
+    const out = root.querySelector<HTMLElement>('[data-bw]')!;
+    const presets = root.querySelectorAll<HTMLButtonElement>('[data-preset]');
+    const stratBtns = root.querySelectorAll<HTMLButtonElement>('[data-strategy]');
+    const tiles = root.querySelectorAll<HTMLButtonElement>('.tile');
+    const secs = root.querySelectorAll<HTMLElement>('.sec');
+    const rows = root.querySelectorAll<HTMLButtonElement>('[data-row]');
+    const $ = (sel: string) => root.querySelector<HTMLElement>(sel)!;
+    let strategy: Strategy = 'scope';
+    let selected = 3;
+    let result: Result;
+
+    const fmtMb = (mb: number) => `${mb.toFixed(1)} Mb`;
+    const covPct = (r: Result) => `${Math.round((r.inspected / SECTIONS) * 100)}%`;
+
+    function renderDetail() {
+      const f = frames[selected];
+      const r = result.decisions[selected];
+      $('[data-d="title"]').textContent = `Frame ${selected + 1} · Section S${f.s + 1}`;
+      const ty = $('[data-d="type"]');
+      ty.textContent = TYPE_LABEL[f.t];
+      ty.dataset.type = f.t;
+      const orig = $('[data-d="orig"]');
+      const recv = $('[data-d="recv"]');
+      orig.dataset.type = f.t; recv.dataset.type = f.t;
+      const received = r.mb > 0 && r.state !== 'flagged';
+      recv.dataset.received = String(received || r.state === 'flagged');
+      const blur = r.state === 'flagged' ? 6 : received && r.q < 0.99 ? (1 - r.q) * 6 : 0;
+      (recv.querySelector('.img') as HTMLElement).style.filter = blur ? `blur(${blur.toFixed(1)}px) contrast(${(1 - blur * 0.05).toFixed(2)})${f.t === 'evidence' ? ' brightness(1.5)' : ''}` : '';
+      $('[data-d="recv-cap"]').textContent = r.state === 'flagged' ? 'Thumbnail' : received ? `Received · ${r.q >= 0.99 ? 'full' : pct(r.q)}` : 'Received';
+      $('[data-d="decision"]').textContent = r.decision;
+      $('[data-d="size"]').textContent = `${fmtMb(FULL)} captured → ${fmtMb(r.mb)} sent`;
+      $('[data-d="reason"]').textContent = r.reason;
     }
 
     function update() {
@@ -180,48 +356,51 @@ const presets = [
       out.textContent = bw.toFixed(1);
       slider.style.setProperty('--p', `${((bw - 0.5) / (12 - 0.5)) * 100}%`);
       presets.forEach((p) => p.setAttribute('aria-pressed', String(Math.abs(parseFloat(p.dataset.preset!) - bw) < 0.05)));
+      stratBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.strategy === strategy)));
 
-      const types = [...lanes.naive.querySelectorAll<HTMLElement>('.tile')].map((t) => t.dataset.type!);
+      const all = (['sequential', 'uniform', 'defect', 'scope'] as Strategy[]).map((s) => [s, simulate(frames, s, budget)] as const);
+      result = all.find(([s]) => s === strategy)![1];
 
-      // Naive: full quality in capture order until the window closes.
-      const fit = Math.floor(budget / FULL_MB + 1e-9);
-      let nd = 0, nc = 0; const nmix = [0, 0, 0];
-      const nStates = types.map((ty, i) => {
-        const sent = i < fit;
-        if (sent) { nmix[ty === 'defect' ? 0 : ty === 'coverage' ? 1 : 2] += FULL_MB; if (ty === 'defect') nd++; if (ty === 'coverage') nc++; }
-        return sent ? { state: 'hq-plain', badge: '' } : { state: 'dropped', badge: '' };
+      tiles.forEach((t, i) => {
+        const r = result.decisions[i];
+        t.dataset.state = r.state;
+        t.querySelector('.badge')!.textContent = r.badge;
+        const blur = r.mb > 0 && r.state !== 'flagged' && r.q < 0.99 ? (1 - r.q) * 3 : 0;
+        const img = t.querySelector<HTMLElement>('.img')!;
+        if (frames[i].t !== 'evidence') img.style.filter = blur ? `blur(${blur.toFixed(1)}px) contrast(${(1 - blur * 0.08).toFixed(2)})` : '';
       });
-      const lastDefect = types.lastIndexOf('defect');
-      paint(lanes.naive, nStates, {
-        defects: nd, covLabel: `${nc}/10 full quality`, used: Math.min(budget, fit * FULL_MB), budget,
-        mix: nmix, time: ((lastDefect + 1) * FULL_MB) / bw,
-      });
+      secs.forEach((s, i) => (s.dataset.state = result.secState[i]));
+      $('[data-cov-pct]').textContent = `${covPct(result)} inspectable`;
 
-      // SCOPE: defects first at full quality, leftover split across new coverage, repeats skipped.
-      const defectsFit = Math.min(4, Math.floor(budget / FULL_MB + 1e-9));
-      const rem = Math.max(0, budget - defectsFit * FULL_MB);
-      const q = Math.min(1, rem / (10 * FULL_MB));
-      const covSent = q >= 0.05;
-      let sd = 0; const smix = [0, 0, 0];
-      const sStates = types.map((ty) => {
-        if (ty === 'redundant') return { state: 'skipped', badge: 'SKIP' };
-        if (ty === 'defect') {
-          if (sd < defectsFit) { sd++; smix[0] += FULL_MB; return { state: 'hq', badge: 'HQ' }; }
-          return { state: 'queued', badge: 'NEXT' };
-        }
-        if (!covSent) return { state: 'queued', badge: 'LATER' };
-        smix[1] += FULL_MB * q;
-        return q >= 0.99 ? { state: 'compressed', badge: 'Q100' } : { state: 'compressed', badge: `Q${Math.round(q * 100)}`, blur: (1 - q) * 3 };
+      const dEl = $('[data-m="defects"]');
+      dEl.textContent = `${result.defects}/4`;
+      dEl.classList.toggle('good', result.defects === 4);
+      dEl.classList.toggle('bad', result.defects < 4);
+      $('[data-m="coverage"]').textContent = covPct(result);
+      $('[data-m="unverified"]').textContent = String(result.unverified);
+      $('[data-m="unverified-note"]').textContent = result.unverified === 0 ? 'all sections inspectable' : result.flagged ? 'flagged for re-inspection' : 'not reported to operator';
+      $('[data-m="data"]').textContent = fmtMb(result.mb);
+
+      all.forEach(([s, r]) => {
+        const row = root.querySelector<HTMLElement>(`[data-row="${s}"]`)!;
+        row.classList.toggle('active', s === strategy);
+        row.querySelector('[data-c="defects"]')!.textContent = `${r.defects}/4`;
+        row.querySelector('[data-c="coverage"]')!.textContent = covPct(r);
+        row.querySelector('[data-c="unverified"]')!.textContent = r.unverified === 0 ? '0' : `${r.unverified}${r.flagged ? ' flagged' : ''}`;
+        row.querySelector('[data-c="data"]')!.textContent = `${r.mb.toFixed(1)}`;
       });
-      paint(lanes.scope, sStates, {
-        defects: sd,
-        covLabel: covSent ? (q >= 0.99 ? '10/10 full quality' : `10/10 at ${Math.round(q * 100)}% size`) : '0/10 · held for better link',
-        used: smix[0] + smix[1], budget, mix: smix, time: (4 * FULL_MB) / bw,
-      });
+      renderDetail();
     }
 
     slider.addEventListener('input', update);
     presets.forEach((p) => p.addEventListener('click', () => { slider.value = p.dataset.preset!; update(); }));
+    stratBtns.forEach((b) => b.addEventListener('click', () => { strategy = b.dataset.strategy as Strategy; update(); }));
+    rows.forEach((r) => r.addEventListener('click', () => { strategy = r.dataset.row as Strategy; update(); }));
+    tiles.forEach((t, i) => t.addEventListener('click', () => {
+      selected = i;
+      tiles.forEach((x, j) => x.setAttribute('aria-pressed', String(j === i)));
+      renderDetail();
+    }));
     update();
   }
 

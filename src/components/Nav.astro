@@ -23,7 +23,7 @@ const path = Astro.url.pathname.replace(/\/?$/, '/');
       {nav.map((l, i) => (
         <li><a href={l.href} aria-current={path === l.href ? 'page' : undefined}><span class="mono dim">0{i + 1}</span>{l.label}</a></li>
       ))}
-      <li><a href="/contact/"><span class="mono dim">05</span>Contact</a></li>
+      <li><a href="/contact/"><span class="mono dim">0{nav.length + 1}</span>Contact</a></li>
     </ul>
   </div>
 </header>
