@@ -53,7 +53,7 @@ import { areas } from '../data/collaborate';
 <style>
   .area { display: grid; gap: 10px; align-content: start; }
   .area .num { margin-bottom: 16px; }
-  .go { position: absolute; top: 22px; right: 24px; color: var(--silver); transition: transform 180ms var(--ease), color 180ms; }
+  .go { position: absolute; top: 22px; right: 24px; color: var(--silver); transition: transform var(--motion-150) var(--ease-out), color var(--motion-150) var(--ease-out); }
   .area:hover .go { transform: translateX(3px); color: var(--white); }
   .together { display: grid; gap: 20px; }
   .together .lead { max-width: 52ch; }

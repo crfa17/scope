@@ -1,6 +1,9 @@
 ---
 // Animated topographic contour field (SCOPE's signature background).
-// Renders marching-squares iso-lines over 3D simplex noise; drifts slowly.
+// Rendered on the GPU (WebGL): each pixel measures its distance to the nearest contour of a
+// slowly drifting 3D simplex-noise terrain, so lines are smooth anti-aliased curves at the
+// display's full refresh rate. Falls back to a static 2D canvas frame without WebGL.
+// Reduced motion: one static frame, no cursor lens. Pauses when off-screen or tab hidden.
 interface Props { intensity?: number; interactive?: boolean; class?: string }
 const { intensity = 1, interactive = false, class: cls = '' } = Astro.props;
 ---
@@ -16,131 +19,196 @@ const { intensity = 1, interactive = false, class: cls = '' } = Astro.props;
 </style>
 
 <script>
-  // --- 3D simplex noise (after Stefan Gustavson, public domain) ---
-  const grad3 = [
-    [1,1,0],[-1,1,0],[1,-1,0],[-1,-1,0],[1,0,1],[-1,0,1],[1,0,-1],[-1,0,-1],
-    [0,1,1],[0,-1,1],[0,1,-1],[0,-1,-1],
-  ];
+  // ---------------- Shared settings (CSS px units) ----------------
+  const SCALE = 0.0021;        // terrain feature size
+  const LEVELS = 18;           // contour levels between -0.9 and 0.9
+  const DRIFT = 0.03;          // terrain drift speed (noise z per second)
+  const LENS_SIGMA = 110;      // cursor lens radius
+  const LENS_HEIGHT = 0.9;     // cursor lens strength
+  const MAX_PIXELS = 2.6e6;    // GPU fill budget per canvas (caps DPR on huge screens)
+
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = window.matchMedia('(pointer: fine)').matches;
+
+  // ---------------- WebGL renderer ----------------
+  const VERT = `attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}`;
+  const FRAG = `
+#extension GL_OES_standard_derivatives : enable
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 uRes;
+uniform float uDpr;
+uniform float uTime;
+uniform vec3 uLens;
+uniform float uIntensity;
+
+// 3D simplex noise: Ashima Arts / Ian McEwan (MIT)
+vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
+vec4 mod289(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}
+vec4 permute(vec4 x){return mod289(((x*34.0)+1.0)*x);}
+vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-0.85373472095314*r;}
+float snoise(vec3 v){
+  const vec2 C=vec2(1.0/6.0,1.0/3.0);
+  const vec4 D=vec4(0.0,0.5,1.0,2.0);
+  vec3 i=floor(v+dot(v,C.yyy));
+  vec3 x0=v-i+dot(i,C.xxx);
+  vec3 g=step(x0.yzx,x0.xyz);
+  vec3 l=1.0-g;
+  vec3 i1=min(g.xyz,l.zxy);
+  vec3 i2=max(g.xyz,l.zxy);
+  vec3 x1=x0-i1+C.xxx;
+  vec3 x2=x0-i2+C.yyy;
+  vec3 x3=x0-D.yyy;
+  i=mod289(i);
+  vec4 p=permute(permute(permute(i.z+vec4(0.0,i1.z,i2.z,1.0))+i.y+vec4(0.0,i1.y,i2.y,1.0))+i.x+vec4(0.0,i1.x,i2.x,1.0));
+  float n_=0.142857142857;
+  vec3 ns=n_*D.wyz-D.xzx;
+  vec4 j=p-49.0*floor(p*ns.z*ns.z);
+  vec4 x_=floor(j*ns.z);
+  vec4 y_=floor(j-7.0*x_);
+  vec4 x=x_*ns.x+ns.yyyy;
+  vec4 y=y_*ns.x+ns.yyyy;
+  vec4 h=1.0-abs(x)-abs(y);
+  vec4 b0=vec4(x.xy,y.xy);
+  vec4 b1=vec4(x.zw,y.zw);
+  vec4 s0=floor(b0)*2.0+1.0;
+  vec4 s1=floor(b1)*2.0+1.0;
+  vec4 sh=-step(h,vec4(0.0));
+  vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;
+  vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
+  vec3 p0=vec3(a0.xy,h.x);
+  vec3 p1=vec3(a0.zw,h.y);
+  vec3 p2=vec3(a1.xy,h.z);
+  vec3 p3=vec3(a1.zw,h.w);
+  vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));
+  p0*=norm.x;p1*=norm.y;p2*=norm.z;p3*=norm.w;
+  vec4 m=max(0.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0);
+  m=m*m;
+  return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
+}
+
+void main(){
+  vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uDpr;
+  float v=snoise(vec3(px*${SCALE},uTime))*0.78
+         +snoise(vec3(px*${SCALE * 2.3}+vec2(40.0,0.0),uTime*1.4))*0.22;
+  vec2 d=px-uLens.xy;
+  v+=uLens.z*${LENS_HEIGHT.toFixed(2)}*exp(-dot(d,d)/${(2 * LENS_SIGMA * LENS_SIGMA).toFixed(1)});
+
+  float spacing=1.8/${(LEVELS - 1).toFixed(1)};
+  float h=(v+0.9)/spacing;
+  float k=floor(h+0.5);
+  float distPx=abs(h-k)/max(fwidth(h),1e-4);
+  float inRange=step(-0.5,k)*step(k,${(LEVELS - 0.5).toFixed(1)});
+  float major=1.0-step(0.5,abs(mod(k,5.0)-2.0));
+  float halfW=mix(0.8,1.1,major)*uDpr*0.5;
+  float line=1.0-smoothstep(halfW-0.5,halfW+0.5,distPx);
+  float a=line*mix(0.09,0.2,major)*uIntensity*inRange;
+  gl_FragColor=vec4(vec3(0.973)*a,a);
+}`;
+
+  type Renderer = { resize: (w: number, h: number, dpr: number) => void; draw: (t: number, lens: [number, number, number]) => void };
+
+  function createGL(canvas: HTMLCanvasElement, intensity: number): Renderer | null {
+    const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
+    if (!gl || !gl.getExtension('OES_standard_derivatives')) return null;
+
+    const compile = (type: number, src: string) => {
+      const s = gl.createShader(type)!;
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn('Topo shader:', gl.getShaderInfoLog(s)); return null; }
+      return s;
+    };
+    const vs = compile(gl.VERTEX_SHADER, VERT);
+    const fs = compile(gl.FRAGMENT_SHADER, FRAG);
+    if (!vs || !fs) return null;
+    const prog = gl.createProgram()!;
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+    gl.useProgram(prog);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'a');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+    const u = (n: string) => gl.getUniformLocation(prog, n);
+    const uRes = u('uRes'), uDpr = u('uDpr'), uTime = u('uTime'), uLens = u('uLens');
+    gl.uniform1f(u('uIntensity'), intensity);
+    gl.clearColor(0, 0, 0, 0);
+
+    return {
+      resize(w, h, dpr) {
+        canvas.width = Math.max(1, Math.round(w * dpr));
+        canvas.height = Math.max(1, Math.round(h * dpr));
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.uniform2f(uRes, canvas.width, canvas.height);
+        gl.uniform1f(uDpr, canvas.width / w);
+      },
+      draw(t, lens) {
+        gl.uniform1f(uTime, t);
+        gl.uniform3f(uLens, lens[0], lens[1], lens[2]);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      },
+    };
+  }
+
+  // ---------------- 2D fallback (static frame only) ----------------
+  const grad3 = [[1,1,0],[-1,1,0],[1,-1,0],[-1,-1,0],[1,0,1],[-1,0,1],[1,0,-1],[-1,0,-1],[0,1,1],[0,-1,1],[0,1,-1],[0,-1,-1]];
   const perm = new Uint8Array(512);
   (() => {
     const p = new Uint8Array(256);
     for (let i = 0; i < 256; i++) p[i] = i;
     let seed = 1337;
-    for (let i = 255; i > 0; i--) {
-      seed = (seed * 16807) % 2147483647;
-      const j = seed % (i + 1);
-      [p[i], p[j]] = [p[j], p[i]];
-    }
+    for (let i = 255; i > 0; i--) { seed = (seed * 16807) % 2147483647; const j = seed % (i + 1); [p[i], p[j]] = [p[j], p[i]]; }
     for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
   })();
-  const F3 = 1 / 3, G3 = 1 / 6;
   function noise3(x: number, y: number, z: number) {
+    const F3 = 1 / 3, G3 = 1 / 6;
     const s = (x + y + z) * F3;
     const i = Math.floor(x + s), j = Math.floor(y + s), k = Math.floor(z + s);
     const t = (i + j + k) * G3;
     const x0 = x - (i - t), y0 = y - (j - t), z0 = z - (k - t);
     let i1, j1, k1, i2, j2, k2;
-    if (x0 >= y0) {
-      if (y0 >= z0) { i1=1;j1=0;k1=0;i2=1;j2=1;k2=0; }
-      else if (x0 >= z0) { i1=1;j1=0;k1=0;i2=1;j2=0;k2=1; }
-      else { i1=0;j1=0;k1=1;i2=1;j2=0;k2=1; }
-    } else {
-      if (y0 < z0) { i1=0;j1=0;k1=1;i2=0;j2=1;k2=1; }
-      else if (x0 < z0) { i1=0;j1=1;k1=0;i2=0;j2=1;k2=1; }
-      else { i1=0;j1=1;k1=0;i2=1;j2=1;k2=0; }
-    }
-    const x1 = x0 - i1 + G3, y1 = y0 - j1 + G3, z1 = z0 - k1 + G3;
-    const x2 = x0 - i2 + 2 * G3, y2 = y0 - j2 + 2 * G3, z2 = z0 - k2 + 2 * G3;
-    const x3 = x0 - 1 + 0.5, y3 = y0 - 1 + 0.5, z3 = z0 - 1 + 0.5;
+    if (x0 >= y0) { if (y0 >= z0) { i1=1;j1=0;k1=0;i2=1;j2=1;k2=0; } else if (x0 >= z0) { i1=1;j1=0;k1=0;i2=1;j2=0;k2=1; } else { i1=0;j1=0;k1=1;i2=1;j2=0;k2=1; } }
+    else { if (y0 < z0) { i1=0;j1=0;k1=1;i2=0;j2=1;k2=1; } else if (x0 < z0) { i1=0;j1=1;k1=0;i2=0;j2=1;k2=1; } else { i1=0;j1=1;k1=0;i2=1;j2=1;k2=0; } }
     const ii = i & 255, jj = j & 255, kk = k & 255;
-    let n = 0;
-    const corner = (tx: number, ty: number, tz: number, g: number) => {
-      let tt = 0.6 - tx * tx - ty * ty - tz * tz;
-      if (tt < 0) return 0;
-      const gr = grad3[g % 12];
-      tt *= tt;
-      return tt * tt * (gr[0] * tx + gr[1] * ty + gr[2] * tz);
-    };
-    n += corner(x0, y0, z0, perm[ii + perm[jj + perm[kk]]]);
-    n += corner(x1, y1, z1, perm[ii + i1 + perm[jj + j1 + perm[kk + k1]]]);
-    n += corner(x2, y2, z2, perm[ii + i2 + perm[jj + j2 + perm[kk + k2]]]);
-    n += corner(x3, y3, z3, perm[ii + 1 + perm[jj + 1 + perm[kk + 1]]]);
-    return 32 * n;
+    const c = (tx: number, ty: number, tz: number, g: number) => { let q = 0.6 - tx*tx - ty*ty - tz*tz; if (q < 0) return 0; const gr = grad3[g % 12]; q *= q; return q*q*(gr[0]*tx + gr[1]*ty + gr[2]*tz); };
+    return 32 * (c(x0, y0, z0, perm[ii + perm[jj + perm[kk]]])
+      + c(x0 - i1 + G3, y0 - j1 + G3, z0 - k1 + G3, perm[ii + i1 + perm[jj + j1 + perm[kk + k1]]])
+      + c(x0 - i2 + 2*G3, y0 - j2 + 2*G3, z0 - k2 + 2*G3, perm[ii + i2 + perm[jj + j2 + perm[kk + k2]]])
+      + c(x0 - 0.5, y0 - 0.5, z0 - 0.5, perm[ii + 1 + perm[jj + 1 + perm[kk + 1]]]));
   }
 
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  function mount(canvas: HTMLCanvasElement) {
+  function create2D(canvas: HTMLCanvasElement, intensity: number): Renderer | null {
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const intensity = parseFloat(canvas.dataset.intensity || '1');
-    const interactive = canvas.dataset.interactive === '1';
-    const LEVELS = 18;
-    const FPS = 24;
-    // Cursor "lens": a smooth hill added to the terrain, so contour rings form around the pointer.
-    const LENS_SIGMA = 110;
-    const LENS_HEIGHT = 0.9;
-    let CELL = 18;
-    let w = 0, h = 0, cols = 0, rows = 0, dpr = 1;
-    let field = new Float32Array(0);
-    let t = Math.random() * 100;
-    let visible = true;
-    let last = 0;
-    const pointer = { x: -9999, y: -9999, tx: -9999, ty: -9999, s: 0, ts: 0 };
-
-    function resize() {
-      const r = canvas.getBoundingClientRect();
-      // Thin lines don't need retina resolution; capping DPR roughly halves pixel work on hi-dpi screens.
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      w = Math.max(1, r.width); h = Math.max(1, r.height);
-      CELL = w > 1400 ? 22 : w > 900 ? 18 : 15;
-      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-      cols = Math.ceil(w / CELL) + 1; rows = Math.ceil(h / CELL) + 1;
-      field = new Float32Array(cols * rows);
-      draw();
-    }
-
-    function sample() {
-      const sc = 0.0021;
-      const px = pointer.x, py = pointer.y, ps = pointer.s;
-      const inv = 1 / (2 * LENS_SIGMA * LENS_SIGMA);
-      const reach = (LENS_SIGMA * 3) ** 2;
-      for (let j = 0; j < rows; j++) {
-        const y = j * CELL;
-        for (let i = 0; i < cols; i++) {
-          const x = i * CELL;
-          let v = noise3(x * sc, y * sc, t) * 0.78 + noise3(x * sc * 2.3 + 40, y * sc * 2.3, t * 1.4) * 0.22;
-          if (ps > 0.001) {
-            const dx = x - px, dy = y - py, d2 = dx * dx + dy * dy;
-            if (d2 < reach) v += ps * LENS_HEIGHT * Math.exp(-d2 * inv);
-          }
-          field[j * cols + i] = v;
+    if (!ctx) return null;
+    let w = 1, h = 1, dpr = 1;
+    return {
+      resize(nw, nh, nd) { w = nw; h = nh; dpr = Math.min(nd, 2); canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); },
+      draw(t) {
+        const C = 12, cols = Math.ceil(w / C) + 1, rows = Math.ceil(h / C) + 1;
+        const f = new Float32Array(cols * rows);
+        for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+          const x = i * C, y = j * C;
+          f[j * cols + i] = noise3(x * SCALE, y * SCALE, t) * 0.78 + noise3(x * SCALE * 2.3 + 40, y * SCALE * 2.3, t * 1.4) * 0.22;
         }
-      }
-    }
-
-    // Marching squares into two batched paths (minor + major lines): 2 strokes per frame, no per-cell allocations.
-    function draw() {
-      if (!ctx) return;
-      sample();
-      const minor = new Path2D();
-      const major = new Path2D();
-      const C = CELL;
-      for (let l = 0; l < LEVELS; l++) {
-        const iso = -0.9 + (1.8 * l) / (LEVELS - 1);
-        const p = l % 5 === 2 ? major : minor;
-        for (let j = 0; j < rows - 1; j++) {
-          const row = j * cols, y = j * C;
-          for (let i = 0; i < cols - 1; i++) {
-            const a = field[row + i], b = field[row + i + 1];
-            const c = field[row + cols + i + 1], d = field[row + cols + i];
+        const minor = new Path2D(), major = new Path2D();
+        for (let l = 0; l < LEVELS; l++) {
+          const iso = -0.9 + (1.8 * l) / (LEVELS - 1), p = l % 5 === 2 ? major : minor;
+          for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
+            const a = f[j*cols+i], b = f[j*cols+i+1], c = f[(j+1)*cols+i+1], d = f[(j+1)*cols+i];
             const idx = (a > iso ? 8 : 0) | (b > iso ? 4 : 0) | (c > iso ? 2 : 0) | (d > iso ? 1 : 0);
             if (idx === 0 || idx === 15) continue;
-            const x = i * C;
-            const tx = x + C * ((iso - a) / (b - a));
-            const ry = y + C * ((iso - b) / (c - b));
-            const bx = x + C * ((iso - d) / (c - d));
-            const ly = y + C * ((iso - a) / (d - a));
+            const x = i * C, y = j * C;
+            const tx = x + C*((iso-a)/(b-a)), ry = y + C*((iso-b)/(c-b)), bx = x + C*((iso-d)/(c-d)), ly = y + C*((iso-a)/(d-a));
             switch (idx) {
               case 1: case 14: p.moveTo(x, ly); p.lineTo(bx, y + C); break;
               case 2: case 13: p.moveTo(bx, y + C); p.lineTo(x + C, ry); break;
@@ -153,47 +221,95 @@ const { intensity = 1, interactive = false, class: cls = '' } = Astro.props;
             }
           }
         }
-      }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      ctx.strokeStyle = `rgba(248,248,248,${0.09 * intensity})`;
-      ctx.lineWidth = 0.8;
-      ctx.stroke(minor);
-      ctx.strokeStyle = `rgba(248,248,248,${0.2 * intensity})`;
-      ctx.lineWidth = 1.1;
-      ctx.stroke(major);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = `rgba(248,248,248,${0.09 * intensity})`; ctx.lineWidth = 0.8; ctx.stroke(minor);
+        ctx.strokeStyle = `rgba(248,248,248,${0.2 * intensity})`; ctx.lineWidth = 1.1; ctx.stroke(major);
+      },
+    };
+  }
+
+  // ---------------- Mount ----------------
+  function mount(original: HTMLCanvasElement) {
+    let canvas = original;
+    const intensity = parseFloat(canvas.dataset.intensity || '1');
+    const interactive = canvas.dataset.interactive === '1' && finePointer && !reduced;
+
+    let r = createGL(canvas, intensity);
+    let animated = !reduced;
+    if (r) canvas.dataset.renderer = 'webgl';
+    else {
+      // A canvas that already tried WebGL can't switch to 2D: use a fresh one.
+      const fresh = canvas.cloneNode(false) as HTMLCanvasElement;
+      canvas.replaceWith(fresh);
+      canvas = fresh;
+      r = create2D(canvas, intensity);
+      if (!r) return;
+      canvas.dataset.renderer = '2d';
+      animated = false; // CPU contouring every frame is what made it choppy; show one still frame.
+    }
+    const renderer = r;
+
+    let t = Math.random() * 100;
+    let visible = true;
+    let running = false;
+    let last = 0;
+    const lens = { x: 0, y: 0, tx: 0, ty: 0, s: 0, ts: 0 };
+
+    const frame = () => renderer.draw(t, [lens.x, lens.y, lens.s]);
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(1, rect.width), h = Math.max(1, rect.height);
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (w * h * dpr * dpr > MAX_PIXELS) dpr = Math.max(0.75, Math.sqrt(MAX_PIXELS / (w * h)));
+      renderer.resize(w, h, dpr);
+      frame();
     }
 
-    function frame(now: number) {
-      requestAnimationFrame(frame);
-      if (!visible || document.hidden) return;
-      if (now - last < 1000 / FPS) return;
-      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+    function tick(now: number) {
+      if (!visible || document.hidden) { running = false; return; }
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
       last = now;
-      t += dt * 0.03;
-      pointer.x += (pointer.tx - pointer.x) * 0.12;
-      pointer.y += (pointer.ty - pointer.y) * 0.12;
-      pointer.s += (pointer.ts - pointer.s) * 0.08;
-      draw();
+      t += dt * DRIFT;
+      // Frame-rate independent smoothing: same feel at 60, 120 or 144 Hz.
+      const kPos = 1 - Math.exp(-dt * 14);
+      const kStr = 1 - Math.exp(-dt * 5);
+      lens.x += (lens.tx - lens.x) * kPos;
+      lens.y += (lens.ty - lens.y) * kPos;
+      lens.s += (lens.ts - lens.s) * kStr;
+      frame();
+      requestAnimationFrame(tick);
+    }
+    function start() {
+      if (!animated || running || !visible || document.hidden) return;
+      running = true;
+      last = 0;
+      requestAnimationFrame(tick);
     }
 
-    let rt = 0;
-    new ResizeObserver(() => { cancelAnimationFrame(rt); rt = requestAnimationFrame(resize); }).observe(canvas);
-    new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(canvas);
+    let rq = 0;
+    new ResizeObserver(() => { cancelAnimationFrame(rq); rq = requestAnimationFrame(resize); }).observe(canvas);
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; start(); }).observe(canvas);
+    document.addEventListener('visibilitychange', start);
 
-    if (interactive && !reduced && window.matchMedia('(pointer: fine)').matches) {
-      const section = canvas.parentElement!;
-      section.addEventListener('pointermove', (e) => {
-        const r = canvas.getBoundingClientRect();
-        pointer.tx = e.clientX - r.left; pointer.ty = e.clientY - r.top;
-        if (pointer.s < 0.01) { pointer.x = pointer.tx; pointer.y = pointer.ty; }
-        pointer.ts = 1;
+    if (interactive && canvas.dataset.renderer === 'webgl') {
+      const host = canvas.parentElement!;
+      host.addEventListener('pointermove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        lens.tx = e.clientX - rect.left;
+        lens.ty = e.clientY - rect.top;
+        if (lens.s < 0.02) { lens.x = lens.tx; lens.y = lens.ty; }
+        lens.ts = 1;
       }, { passive: true });
-      section.addEventListener('pointerleave', () => { pointer.ts = 0; });
+      host.addEventListener('pointerleave', () => { lens.ts = 0; });
     }
+
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); animated = false; running = false; });
 
     resize();
-    if (!reduced) requestAnimationFrame(frame);
+    start();
   }
 
   document.querySelectorAll<HTMLCanvasElement>('canvas.topo').forEach(mount);
