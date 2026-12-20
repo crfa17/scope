@@ -3,8 +3,9 @@ import Wordmark from './Wordmark.astro';
 import { nav } from '../data/site';
 const path = Astro.url.pathname.replace(/\/?$/, '/');
 ---
-<header class="nav" style="view-transition-name: site-nav">
-  <div class="container nav-inner">
+<header class="nav">
+  <div class="container nav-wrap">
+  <div class="nav-inner glass" data-glass-refract>
     <a href="/" class="brand" aria-label="SCOPE home"><Wordmark height={17} label={false} /></a>
     <nav aria-label="Main">
       <ul class="links list-clean">
@@ -13,10 +14,11 @@ const path = Astro.url.pathname.replace(/\/?$/, '/');
         ))}
       </ul>
     </nav>
-    <a href="/contact/" class="btn btn-primary nav-cta">Contact</a>
+    <a href="/contact/" class="btn btn-primary glass glass-silver nav-cta">Contact</a>
     <button class="menu-btn" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
       <span></span><span></span>
     </button>
+  </div>
   </div>
   <div id="mobile-menu" class="mobile" hidden>
     <ul class="list-clean container">
@@ -29,15 +31,28 @@ const path = Astro.url.pathname.replace(/\/?$/, '/');
 </header>
 
 <style>
+  /* Floating smoked-glass capsule. The header keeps its 64px in the layout but overlaps the
+     page top by the same amount, so the page's topographic background runs under the glass. */
   .nav {
+    --nav-h: 64px;
     position: sticky; top: 0; z-index: 50;
-    /* Solid-ish, no backdrop-filter: a live blur over the animated canvas forces a re-blur every frame. */
-    background: rgba(8, 8, 8, 0.94);
-    border-bottom: 1px solid transparent;
-    transition: border-color var(--motion-200) var(--ease-out);
+    height: var(--nav-h); margin-bottom: calc(-1 * var(--nav-h));
+    padding-top: 8px;
+    pointer-events: none;
   }
-  .nav.scrolled { border-bottom-color: var(--line-soft); }
-  .nav-inner { display: flex; align-items: center; gap: 32px; height: 64px; }
+  .nav-wrap { pointer-events: none; }
+  .nav-inner {
+    pointer-events: auto;
+    display: flex; align-items: center; gap: 32px; height: 48px; width: fit-content;
+    margin-inline: -14px; padding: 0 6px 0 14px;    /* brand stays aligned with page content */
+    border-radius: 999px;
+    --lg-tint: rgba(18, 18, 20, 0.5);
+    --lg-blur: 6px;
+  }
+  .nav.scrolled .nav-inner { --lg-tint: rgba(14, 14, 16, 0.62); }
+  .nav-inner:hover { --lg-tint: rgba(18, 18, 20, 0.5); }
+  .nav.scrolled .nav-inner:hover { --lg-tint: rgba(14, 14, 16, 0.62); }
+  .nav-cta { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   .brand { color: var(--white); display: inline-flex; padding: 6px 0; }
   .links { display: flex; gap: 4px; margin-left: auto; }
   .links a {
@@ -48,10 +63,12 @@ const path = Astro.url.pathname.replace(/\/?$/, '/');
   .links a:hover { color: var(--white); background: rgba(255,255,255,0.05); }
   .links a[aria-current='page'] { color: var(--white); }
   .nav-cta { height: 36px; padding: 0 16px; font-size: 0.88rem; }
+  .nav.open { pointer-events: auto; height: auto; }
   .menu-btn { display: none; }
 
   @media (max-width: 760px) {
     .links, .nav-cta { display: none; }
+    .nav-inner { width: auto; }
     .menu-btn {
       display: grid; place-content: center; gap: 6px; margin-left: auto;
       width: 44px; height: 44px; background: none; border: 0; cursor: pointer; padding: 0;
@@ -60,8 +77,8 @@ const path = Astro.url.pathname.replace(/\/?$/, '/');
     .menu-btn[aria-expanded='true'] span:first-child { transform: translateY(3.75px) rotate(45deg); }
     .menu-btn[aria-expanded='true'] span:last-child { transform: translateY(-3.75px) rotate(-45deg); }
   }
-  .mobile { border-top: 1px solid var(--line-soft); height: calc(100dvh - 64px); background: var(--obsidian); }
-  .mobile ul { padding-block: 16px; }
+  .mobile { pointer-events: auto; margin-top: 8px; height: calc(100dvh - 64px); background: var(--obsidian); border-top: 1px solid var(--line-soft); }
+  .mobile ul { padding: 16px var(--gutter); }
   .mobile a {
     display: flex; align-items: baseline; gap: 16px; padding: 16px 0;
     font: 500 1.9rem/1.1 var(--font-display); letter-spacing: -0.03em; text-decoration: none;
@@ -78,6 +95,7 @@ const path = Astro.url.pathname.replace(/\/?$/, '/');
     btn.setAttribute('aria-expanded', String(open));
     btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     menu.hidden = !open;
+    header.classList.toggle('open', open);
     document.body.style.overflow = open ? 'hidden' : '';
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) btn.click(); });

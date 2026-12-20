@@ -1,0 +1,142 @@
+/* ==========================================================================
+   SCOPE Liquid Glass: smoked graphite glass with silver highlights.
+   Technique from the Liquid Glass skill (four layers), folded onto one element:
+     0  refraction   backdrop-filter, plus an SVG displacement map in Chromium (glass.ts)
+     1  tint         the element's own translucent background
+     2  specular     ::after rim, brightest on the side facing the light (cursor)
+        + sheen      ::before soft highlight that follows the cursor on hover
+     3  content      the element's own children, above the layers
+   Fallbacks: Safari/Firefox get blur-only glass; no backdrop-filter gets a solid
+   smoked surface; reduced transparency gets solid; reduced motion gets no tracking
+   and no press scale.
+   ========================================================================== */
+
+.glass {
+  --lg-a: 0deg;                 /* direction of the light, set by glass.ts */
+  --lg-x: 50%;                  /* sheen position inside the element */
+  --lg-y: -40%;
+  --lg-k: 0.6;                  /* light strength 0..1 (closer cursor = brighter) */
+  --lg-tint: rgba(22, 22, 24, 0.42);
+  --lg-backdrop: blur(10px) brightness(0.8) saturate(0.6);
+  --lg-rim: 255, 255, 255;
+
+  position: relative;
+  isolation: isolate;           /* layers sit between background and content */
+  background: var(--lg-tint);
+  border-color: transparent !important;
+  -webkit-backdrop-filter: var(--lg-backdrop);
+  backdrop-filter: var(--lg-backdrop);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),           /* top bevel */
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03),          /* bottom bevel */
+    inset 0 -12px 18px -14px rgba(0, 0, 0, 0.7),       /* internal shadow: thickness */
+    inset 0 10px 16px -14px rgba(255, 255, 255, 0.07), /* internal light */
+    0 10px 28px -14px rgba(0, 0, 0, 0.75),             /* depth below */
+    0 1px 2px rgba(0, 0, 0, 0.35);
+  transition:
+    transform var(--motion-150) var(--ease-out),
+    background var(--motion-150) var(--ease-out),
+    color var(--motion-150) var(--ease-out);
+}
+
+/* Chromium with a fine pointer: refraction map for this exact size, set by glass.ts */
+.lg-refract .glass[data-lg-ready] {
+  -webkit-backdrop-filter: blur(var(--lg-blur, 2px)) var(--lg-url) brightness(0.82) saturate(0.6);
+  backdrop-filter: blur(var(--lg-blur, 2px)) var(--lg-url) brightness(0.82) saturate(0.6);
+}
+
+/* Specular rim: 1px gradient border, brightest toward the light */
+.glass::after {
+  content: '';
+  position: absolute; inset: 0; z-index: -1;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(var(--lg-a),
+    rgba(var(--lg-rim), 0.05) 0%,
+    rgba(var(--lg-rim), 0.10) 45%,
+    rgba(var(--lg-rim), calc(0.22 + 0.33 * var(--lg-k))) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0.85;
+  transition: opacity var(--motion-150) var(--ease-out);
+}
+
+/* Sheen: soft light that follows the cursor across the surface */
+.glass::before {
+  content: '';
+  position: absolute; inset: 0; z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(160px circle at var(--lg-x) var(--lg-y), rgba(255, 255, 255, 0.10), transparent 70%);
+  opacity: 0;
+  transition: opacity var(--motion-200) var(--ease-out);
+}
+
+.glass:hover::before, .glass:focus-visible::before { opacity: 1; }
+.glass:hover::after, .glass:focus-visible::after { opacity: 1; }
+.glass:hover { --lg-tint: rgba(30, 30, 33, 0.5); }
+
+/* Tactile press: a small sink, no bounce */
+:is(a, button).glass:active { transform: scale(0.97); transition-duration: var(--motion-100); }
+:is(a, button).glass:active::before { opacity: 0.55; }
+
+/* Silver variant: primary CTA. Bright frosted glass, dark text, refraction at the rim. */
+.glass-silver {
+  --lg-tint: linear-gradient(180deg, rgba(248, 248, 250, 0.9), rgba(214, 214, 218, 0.84));
+  --lg-backdrop: blur(10px) brightness(1.1) saturate(0);
+  --lg-rim: 255, 255, 255;
+  color: var(--obsidian);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    inset 0 -10px 16px -12px rgba(0, 0, 0, 0.22),
+    0 10px 28px -14px rgba(0, 0, 0, 0.8),
+    0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.glass-silver:hover { --lg-tint: linear-gradient(180deg, rgba(236, 236, 240, 0.88), rgba(198, 198, 204, 0.84)); }
+.glass-silver::before { background: radial-gradient(140px circle at var(--lg-x) var(--lg-y), rgba(255, 255, 255, 0.55), transparent 70%); }
+.lg-refract .glass-silver[data-lg-ready] {
+  -webkit-backdrop-filter: blur(var(--lg-blur, 2px)) var(--lg-url) brightness(1.1) saturate(0);
+  backdrop-filter: blur(var(--lg-blur, 2px)) var(--lg-url) brightness(1.1) saturate(0);
+}
+
+/* Light variant: small controls over flat surfaces. Same look, no backdrop sampling. */
+.glass-lite {
+  --lg-tint: rgba(255, 255, 255, 0.025);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 -10px 16px -14px rgba(0, 0, 0, 0.6),
+    0 6px 16px -12px rgba(0, 0, 0, 0.7);
+}
+.glass-lite:hover { --lg-tint: rgba(255, 255, 255, 0.045); }
+.glass-lite[aria-pressed='true'] {
+  --lg-tint: rgba(255, 255, 255, 0.075);
+  --lg-k: 1;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -10px 16px -14px rgba(0, 0, 0, 0.6),
+    0 6px 16px -12px rgba(0, 0, 0, 0.7);
+}
+.glass-lite[aria-pressed='true']::after { opacity: 1; }
+
+/* Browsers without backdrop-filter: solid smoked surface */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { --lg-tint: rgba(24, 24, 26, 0.94); }
+  .glass-silver { --lg-tint: #ececee; }
+}
+
+/* Reduced transparency: keep the shape and rim, drop the see-through */
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .lg-refract .glass[data-lg-ready] { --lg-tint: #1a1a1c; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass-silver { --lg-tint: #ececee; }
+}
+
+/* Reduced motion: light stays fixed above (glass.ts skips tracking), no press scale */
+@media (prefers-reduced-motion: reduce) {
+  .glass, .glass::before, .glass::after { transition: none; }
+  :is(a, button).glass:active { transform: none; }
+}

@@ -33,14 +33,14 @@ const presets = [
         </div>
         <input id={`${uid}-bw`} type="range" min="0.5" max="12" step="0.1" value="3" data-slider />
         <div class="presets">
-          {presets.map((p) => <button type="button" class="chip" data-preset={p.v}>{p.label} <span class="dim">{p.v} Mbps</span></button>)}
+          {presets.map((p) => <button type="button" class="chip glass glass-lite" data-preset={p.v}>{p.label} <span class="dim">{p.v} Mbps</span></button>)}
         </div>
       </div>
       <div class="ctrl-strategy">
         <p class="eyebrow" id={`${uid}-strat`}>Transmission strategy</p>
         <div class="seg" role="group" aria-labelledby={`${uid}-strat`}>
           {strategies.map((s) => (
-            <button type="button" class="seg-btn" data-strategy={s.id} aria-pressed={s.id === 'scope' ? 'true' : 'false'}>
+            <button type="button" class="seg-btn glass glass-lite" data-strategy={s.id} aria-pressed={s.id === 'scope' ? 'true' : 'false'}>
               <strong>{s.label}</strong><span>{s.sub}</span>
             </button>
           ))}
@@ -134,17 +134,16 @@ const presets = [
   input[type='range']::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--white); border: 4px solid var(--obsidian); box-shadow: 0 0 0 1px var(--white); }
 
   .presets { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { font: 500 0.8rem/1 var(--font-body); color: var(--silver-2); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; cursor: pointer; transition: border-color 150ms, color 150ms; }
-  .chip:hover, .chip[aria-pressed='true'] { border-color: #666; color: var(--white); }
+  .chip { font: 500 0.8rem/1 var(--font-body); color: var(--silver-2); border: 1px solid transparent; border-radius: 999px; padding: 8px 12px; cursor: pointer; }
+  .chip:hover, .chip[aria-pressed='true'] { color: var(--white); }
   .chip .dim { font-family: var(--font-mono); font-size: 0.7rem; margin-left: 4px; }
 
   .ctrl-strategy { display: grid; gap: 12px; }
   .seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .seg-btn { text-align: left; display: grid; gap: 3px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--obsidian); color: var(--silver-2); cursor: pointer; transition: border-color 150ms, background 150ms, color 150ms; }
+  .seg-btn { text-align: left; display: grid; gap: 3px; padding: 10px 12px; border-radius: 10px; border: 1px solid transparent; color: var(--silver-2); cursor: pointer; }
   .seg-btn strong { font: 500 0.9rem/1.2 var(--font-display); }
   .seg-btn span { font-size: 0.72rem; color: var(--silver); line-height: 1.3; }
-  .seg-btn:hover { border-color: #555; }
-  .seg-btn[aria-pressed='true'] { border-color: var(--white); color: var(--white); background: #1e1e1e; }
+  .seg-btn[aria-pressed='true'] { color: var(--white); }
 
   .body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; border-bottom: 1px solid var(--line); }
   @media (max-width: 960px) { .body { grid-template-columns: 1fr; } }

@@ -27,8 +27,8 @@ const applications = [
       <h1 class="display reveal">Intelligence<br />beyond bandwidth.</h1>
       <p class="lead reveal">SCOPE decides what information matters most when a drone or remote platform collects more data than it can transmit.</p>
       <div class="btn-row reveal">
-        <a href="/technology/" class="btn btn-primary">Explore the technology <span class="arrow">→</span></a>
-        <a href="#demo" class="btn btn-ghost">Try the demo</a>
+        <a data-glass-refract href="/technology/" class="btn btn-primary glass glass-silver">Explore the technology <span class="arrow">→</span></a>
+        <a data-glass-refract href="#demo" class="btn btn-ghost glass">Try the demo</a>
       </div>
     </div>
     <div class="container hero-foot mono">
@@ -144,15 +144,15 @@ const applications = [
       <h2 class="h1">Work with us.</h2>
       <p class="lead">We welcome researchers, engineers and industry professionals interested in developing and evaluating SCOPE.</p>
       <div class="btn-row">
-        <a href="/collaborate/" class="btn btn-primary">Collaborate with SCOPE <span class="arrow">→</span></a>
-        <a href="/progress/" class="btn btn-ghost">See our progress</a>
+        <a data-glass-refract href="/collaborate/" class="btn btn-primary glass glass-silver">Collaborate with SCOPE <span class="arrow">→</span></a>
+        <a data-glass-refract href="/progress/" class="btn btn-ghost glass">See our progress</a>
       </div>
     </div>
   </section>
 </Base>
 
 <style>
-  .hero { position: relative; min-height: calc(100svh - 64px); display: flex; flex-direction: column; justify-content: center; overflow: hidden; margin-top: -1px; }
+  .hero { position: relative; min-height: 100svh; padding-top: 64px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
   .hero-grid { position: absolute; inset: 0; opacity: 0.6; pointer-events: none; }
   .hero-fade { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 60% at 30% 50%, rgba(8,8,8,0.75), transparent 70%), linear-gradient(to bottom, transparent 70%, var(--obsidian)); }
   .hero-inner { position: relative; display: grid; gap: 28px; padding-block: 80px; }

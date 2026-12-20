@@ -15,7 +15,7 @@ const { eyebrow, title, lead } = Astro.props;
 </section>
 
 <style>
-  .page-header { position: relative; overflow: hidden; padding: clamp(96px, 14vw, 168px) 0 clamp(64px, 8vw, 96px); border-bottom: 1px solid var(--line-soft); }
+  .page-header { position: relative; overflow: hidden; padding: calc(64px + clamp(96px, 14vw, 168px)) 0 clamp(64px, 8vw, 96px); border-bottom: 1px solid var(--line-soft); }
   .fade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(8,8,8,0.2), var(--obsidian) 96%); pointer-events: none; }
   .inner { position: relative; display: grid; gap: 22px; }
   .inner :global(.lead) { max-width: 56ch; }

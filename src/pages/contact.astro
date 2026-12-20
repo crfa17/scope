@@ -12,7 +12,7 @@ import { topics } from '../data/collaborate';
       <div class="stack-sm side">
         <p class="eyebrow">Email</p>
         <a class="email" href={`mailto:${site.email}`}>{site.email}</a>
-        <button type="button" class="btn btn-ghost copy" data-copy={site.email}>Copy address</button>
+        <button type="button" class="btn btn-ghost glass copy" data-copy={site.email}>Copy address</button>
         <dl class="kv where">
           {site.location && <><dt>Based in</dt><dd>{site.location}</dd></>}
           <dt>Competing in</dt><dd>{site.competition}</dd>
@@ -44,7 +44,7 @@ import { topics } from '../data/collaborate';
                 <span id="topic-value" data-dd-value>{topics[0]}</span>
                 <svg class="chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
               </button>
-              <ul class="dd-list list-clean" id="topic-list" role="listbox" tabindex="-1" aria-labelledby="topic-label" data-dd-list>
+              <ul class="dd-list list-clean glass" data-glass-refract id="topic-list" role="listbox" tabindex="-1" aria-labelledby="topic-label" data-dd-list>
                 {topics.map((t, i) => (
                   <li role="option" id={`topic-opt-${i}`} aria-selected={i === 0 ? 'true' : 'false'} data-value={t}>
                     <span>{t}</span>
@@ -64,13 +64,13 @@ import { topics } from '../data/collaborate';
             <label for="website">Website</label>
             <input id="website" name="website" tabindex="-1" autocomplete="off" />
           </div>
-          <button class="btn btn-primary submit" type="submit"><span data-label>Send message</span> <span class="arrow">→</span></button>
+          <button class="btn btn-primary glass glass-silver submit" type="submit"><span data-label>Send message</span> <span class="arrow">→</span></button>
           <div class="alert" role="alert" data-alert hidden>
             <p>We couldn't send your message. Check your connection and try again, or email us directly.</p>
             <div class="btn-row">
-              <button type="submit" class="btn btn-ghost sm">Try again</button>
-              <a class="btn btn-ghost sm" data-mailto href={`mailto:${site.email}`}>Open in email app</a>
-              <button type="button" class="btn btn-ghost sm" data-copy-error>Copy error details</button>
+              <button type="submit" class="btn btn-ghost glass sm">Try again</button>
+              <a class="btn btn-ghost glass sm" data-mailto href={`mailto:${site.email}`}>Open in email app</a>
+              <button type="button" class="btn btn-ghost glass sm" data-copy-error>Copy error details</button>
             </div>
           </div>
         </form>
@@ -79,7 +79,7 @@ import { topics } from '../data/collaborate';
           <p class="eyebrow">Message sent</p>
           <h2 class="h3">Thanks, we've got it.</h2>
           <p class="muted">We'll reply to <span data-done-email></span>, usually within a few days.</p>
-          <button type="button" class="btn btn-ghost sm" data-again>Send another message</button>
+          <button type="button" class="btn btn-ghost glass sm" data-again>Send another message</button>
         </div>
       </div>
     </div>
@@ -119,12 +119,15 @@ import { topics } from '../data/collaborate';
   .dd-btn[aria-expanded='true'] .chev { transform: rotate(180deg); }
   .dd-list {
     position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px);
-    background: #141414; border: 1px solid #303030; border-radius: 10px; padding: 6px;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    border: 1px solid transparent; border-radius: 12px; padding: 6px;
+    --lg-tint: rgba(20, 20, 22, 0.8);
+    --lg-blur: 16px;
+    --lg-backdrop: blur(18px) brightness(0.8) saturate(0.6);
     max-height: 340px; overflow-y: auto; outline: none;
     opacity: 0; visibility: hidden; transform: translateY(-4px) scale(0.99); transform-origin: top;
     transition: opacity var(--motion-150) var(--ease-in), transform var(--motion-150) var(--ease-in), visibility 0s linear var(--motion-150);
   }
+  .dd-list:hover { --lg-tint: rgba(20, 20, 22, 0.8); }
   .dd.open .dd-list { opacity: 1; visibility: visible; transform: none; transition: opacity var(--motion-150) var(--ease-out), transform var(--motion-150) var(--ease-out), visibility 0s; }
   @media (prefers-reduced-motion: reduce) {
     .dd-list, .dd.open .dd-list { transform: none; transition: opacity var(--motion-100) linear, visibility 0s; }
@@ -135,7 +138,7 @@ import { topics } from '../data/collaborate';
     min-height: 44px; padding: 0 12px; border-radius: 7px; cursor: pointer;
     font-size: 0.95rem; color: var(--silver-2);
   }
-  .dd-list li:hover, .dd-list li.active { background: #242424; color: var(--white); }
+  .dd-list li:hover, .dd-list li.active { background: rgba(255, 255, 255, 0.07); color: var(--white); }
   .dd-list li[aria-selected='true'] { color: var(--white); }
   .check { color: var(--silver); opacity: 0; }
   .dd-list li[aria-selected='true'] .check { opacity: 1; }
