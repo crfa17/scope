@@ -1,0 +1,239 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import BandwidthDemo from '../components/BandwidthDemo.astro';
+
+const toc = [
+  ['architecture', 'System architecture'],
+  ['vision', 'Computer vision pipeline'],
+  ['prioritization', 'Coverage-aware prioritization'],
+  ['compression', 'Adaptive compression'],
+  ['network', 'Network constraints'],
+  ['hardware', 'Hardware integration'],
+  ['limitations', 'Technical limitations'],
+  ['demo', 'Interactive demo'],
+];
+
+// Coverage strip: 40 pipe segments, frames that land on already-covered ground are redundant.
+const strip = Array.from({ length: 40 }, (_, i) => {
+  if ([8, 9, 23, 31].includes(i)) return 'defect';
+  if ([4, 5, 13, 14, 15, 26, 27, 35].includes(i)) return 'redundant';
+  return 'coverage';
+});
+---
+<Base title="Technology" description="How SCOPE detects defects on board, tracks coverage, and adapts image quality to the bandwidth it has.">
+  <PageHeader
+    eyebrow="Technology"
+    title="Decide on the drone.<br />Send what matters."
+    lead="SCOPE moves the first round of analysis from the office to the aircraft. Here's how the pieces fit together, and where they still fall short."
+  />
+
+  <div class="container tech">
+    <aside class="toc" aria-label="On this page">
+      <p class="eyebrow">On this page</p>
+      <ol class="list-clean">
+        {toc.map(([id, label], i) => <li><a href={`#${id}`} data-toc={id}><span class="mono dim">{String(i + 1).padStart(2, '0')}</span>{label}</a></li>)}
+      </ol>
+    </aside>
+
+    <div class="content">
+      <!-- 01 -->
+      <section id="architecture" class="block">
+        <p class="eyebrow">01 · System architecture</p>
+        <h2 class="h2">Two halves, one narrow link.</h2>
+        <p class="lead">Everything that decides what to send lives on the aircraft. The ground station only receives, reassembles and displays.</p>
+        <div class="arch reveal">
+          <div class="zone">
+            <span class="zone-label mono">On the drone</span>
+            <div class="flow">
+              <div class="node">Camera<small>high-res frames</small></div>
+              <div class="node">Defect detector<small>edge CV model</small></div>
+              <div class="node">Coverage map<small>what's been seen</small></div>
+              <div class="node hl">Prioritizer<small>rank every frame</small></div>
+              <div class="node">Adaptive encoder<small>quality per frame</small></div>
+              <div class="node">Send queue<small>highest priority first</small></div>
+            </div>
+          </div>
+          <div class="link" aria-label="Constrained wireless link">
+            <span class="mono">Constrained link · LTE / radio</span>
+            <span class="dash" aria-hidden="true"></span>
+          </div>
+          <div class="zone">
+            <span class="zone-label mono">On the ground</span>
+            <div class="flow">
+              <div class="node">Receiver<small>reassemble stream</small></div>
+              <div class="node">Inspector view<small>defects on a map</small></div>
+              <div class="node dim-node">Full archive<small>after landing</small></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 -->
+      <section id="vision" class="block">
+        <p class="eyebrow">02 · Computer vision pipeline</p>
+        <h2 class="h2">Look for damage, not just pipe.</h2>
+        <div class="steps">
+          <div class="card"><span class="num">A</span><h3 class="h3">Pre-process</h3><p>Frames are downscaled for the model while the full-resolution original is kept in memory in case it's needed.</p></div>
+          <div class="card"><span class="num">B</span><h3 class="h3">Detect</h3><p>A compact object-detection model marks regions with corrosion, cracks or coating loss, each with a confidence score.</p></div>
+          <div class="card"><span class="num">C</span><h3 class="h3">Filter</h3><p>Low-confidence detections and glare on shiny metal are filtered so reflections don't get flagged as defects.</p></div>
+          <div class="card"><span class="num">D</span><h3 class="h3">Tag</h3><p>Each frame leaves the pipeline with a label, a severity estimate and the position it was taken from.</p></div>
+        </div>
+      </section>
+
+      <!-- 03 -->
+      <section id="prioritization" class="block">
+        <p class="eyebrow">03 · Coverage-aware prioritization</p>
+        <h2 class="h2">Don't send the same metre of pipe twice.</h2>
+        <p class="lead">SCOPE keeps a running map of which sections of pipe it has already captured well. A frame earns its place in the queue by showing a defect or by showing something new.</p>
+        <div class="strip-wrap reveal">
+          <div class="strip" aria-hidden="true">
+            {strip.map((s) => <span class={`seg s-${s}`}></span>)}
+          </div>
+          <div class="strip-scale mono"><span>0 m</span><span>Pipe run</span><span>40 m</span></div>
+          <ol class="list-clean ranks">
+            <li><span class="pill p-defect">1</span><div><strong>Defect detected</strong><p>Always first, at the highest quality the link allows.</p></div></li>
+            <li><span class="pill p-coverage">2</span><div><strong>New coverage</strong><p>Sections not yet seen. Sent compressed so the inspector has the full picture.</p></div></li>
+            <li><span class="pill p-redundant">3</span><div><strong>Redundant</strong><p>Overlaps what's already been sent. Skipped live, kept on board for the archive.</p></div></li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- 04 -->
+      <section id="compression" class="block">
+        <p class="eyebrow">04 · Adaptive image compression</p>
+        <h2 class="h2">Quality follows the signal.</h2>
+        <p class="lead">Instead of one fixed setting, SCOPE re-estimates available bandwidth continuously and picks a quality level for each frame based on its priority.</p>
+        <div class="q-table reveal">
+          <div class="q-row q-head mono"><span>Link</span><span>Defect frames</span><span>New coverage</span><span>Redundant</span></div>
+          <div class="q-row"><span class="mono">Strong</span><span>Full resolution</span><span>High quality</span><span>Skipped</span></div>
+          <div class="q-row"><span class="mono">Weak</span><span>Full resolution</span><span>Heavily compressed</span><span>Skipped</span></div>
+          <div class="q-row"><span class="mono">Very weak</span><span>Defect crop + thumbnail</span><span>Held until link improves</span><span>Skipped</span></div>
+        </div>
+        <p class="note">Illustrative policy. Exact thresholds are being tuned during testing.</p>
+      </section>
+
+      <!-- 05 -->
+      <section id="network" class="block">
+        <p class="eyebrow">05 · Network constraints</p>
+        <h2 class="h2">Designed for the worst signal on site.</h2>
+        <div class="grid grid-2">
+          <div class="card"><h3 class="h3">Low, variable throughput</h3><p>Remote cellular and radio links can swing from several Mbps to almost nothing as the drone moves.</p></div>
+          <div class="card"><h3 class="h3">Dropouts</h3><p>The queue survives disconnections and resumes with the highest-priority item, not where it left off.</p></div>
+          <div class="card"><h3 class="h3">Latency</h3><p>Small, self-contained packets mean a defect frame is useful the moment it arrives.</p></div>
+          <div class="card"><h3 class="h3">Shared spectrum</h3><p>Telemetry and control always keep their bandwidth. Imagery only uses what's left over.</p></div>
+        </div>
+      </section>
+
+      <!-- 06 -->
+      <section id="hardware" class="block">
+        <p class="eyebrow">06 · Hardware integration</p>
+        <h2 class="h2">A payload, not a new aircraft.</h2>
+        <p class="lead">SCOPE is built as an add-on that mounts on an existing inspection drone, so operators keep the airframe and pilots they already trust.</p>
+        <dl class="kv hw reveal">
+          <dt>Compute</dt><dd>[Companion computer + AI accelerator]</dd>
+          <dt>Camera</dt><dd>[Camera module / gimbal]</dd>
+          <dt>Link</dt><dd>[LTE modem / radio]</dd>
+          <dt>Position</dt><dd>[GNSS + flight controller telemetry]</dd>
+          <dt>Mount</dt><dd>[Custom 3D-printed bracket, CAD on Progress page]</dd>
+          <dt>Power</dt><dd>[From drone battery / separate pack]</dd>
+        </dl>
+      </section>
+
+      <!-- 07 -->
+      <section id="limitations" class="block">
+        <p class="eyebrow">07 · Technical limitations</p>
+        <h2 class="h2">What SCOPE doesn't do (yet).</h2>
+        <ul class="list-clean limits">
+          <li><span class="mono dim">L1</span><p><strong>It's a prototype.</strong> Nothing on this site is a certified inspection result, and SCOPE doesn't replace a qualified inspector.</p></li>
+          <li><span class="mono dim">L2</span><p><strong>Training data is limited.</strong> Public images of real industrial pipe defects are scarce, so the model may miss defect types it hasn't seen.</p></li>
+          <li><span class="mono dim">L3</span><p><strong>Surface only.</strong> SCOPE sees what a camera can see. Internal corrosion and wall thickness need other sensors.</p></li>
+          <li><span class="mono dim">L4</span><p><strong>Reflections and lighting.</strong> Shiny metal, shadows and rain can still confuse detection.</p></li>
+          <li><span class="mono dim">L5</span><p><strong>On-board compute and battery.</strong> Running AI in the air costs weight and flight time.</p></li>
+        </ul>
+      </section>
+
+      <!-- 08 -->
+      <section id="demo" class="block">
+        <p class="eyebrow">08 · Interactive demo</p>
+        <h2 class="h2">See the trade-off.</h2>
+        <p class="lead">Set the bandwidth and compare what reaches the ground in the same four-second window.</p>
+        <BandwidthDemo />
+      </section>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .tech { display: grid; grid-template-columns: 220px 1fr; gap: clamp(32px, 6vw, 80px); padding-block: 40px 120px; }
+  .toc { position: sticky; top: 96px; align-self: start; }
+  .toc .eyebrow { margin-bottom: 14px; }
+  .toc a { display: flex; gap: 12px; padding: 7px 0; text-decoration: none; font-size: 0.86rem; color: var(--silver); transition: color 150ms; }
+  .toc a:hover, .toc a.active { color: var(--white); }
+  .toc .mono { font-size: 0.68rem; padding-top: 2px; }
+  @media (max-width: 960px) { .tech { grid-template-columns: 1fr; } .toc { display: none; } }
+
+  .content { min-width: 0; }
+  .block { display: grid; gap: 20px; padding-block: 72px; border-top: 1px solid var(--line-soft); scroll-margin-top: 72px; }
+  .block:first-child { border-top: 0; padding-top: 32px; }
+  .block .lead { max-width: 60ch; }
+
+  /* architecture */
+  .arch { margin-top: 16px; display: grid; gap: 0; }
+  .zone { border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; background: var(--graphite); }
+  .zone-label { font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--silver); display: block; margin-bottom: 16px; }
+  .flow { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+  .flow .node { flex: 1 1 120px; position: relative; border: 1px solid #333; border-radius: 10px; padding: 12px 14px; font: 500 0.92rem/1.2 var(--font-display); background: var(--obsidian); }
+  .flow .node small { display: block; margin-top: 6px; font: 0.68rem/1.3 var(--font-mono); color: var(--silver); letter-spacing: 0.02em; }
+  .flow .node.hl { border-color: var(--white); }
+  .flow .dim-node { opacity: 0.5; border-style: dashed; }
+  .link { display: grid; justify-items: center; gap: 6px; padding: 12px 0; }
+  .link .mono { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--silver); order: 2; }
+  .link .dash { width: 1px; height: 44px; background: repeating-linear-gradient(to bottom, var(--white) 0 4px, transparent 4px 9px); background-size: 1px 9px; animation: flow 0.8s linear infinite; }
+  @keyframes flow { to { background-position: 0 9px; } }
+
+  .steps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  @media (max-width: 640px) { .steps { grid-template-columns: 1fr; } }
+
+  /* coverage strip */
+  .strip-wrap { display: grid; gap: 14px; margin-top: 8px; }
+  .strip { display: grid; grid-template-columns: repeat(40, 1fr); gap: 3px; height: 56px; }
+  .seg { border-radius: 2px; background: rgba(91,157,255,0.45); }
+  .s-defect { background: var(--defect); }
+  .s-redundant { background: repeating-linear-gradient(135deg, #1c1c1c 0 3px, #333 3px 6px); }
+  .strip-scale { display: flex; justify-content: space-between; font-size: 0.65rem; color: var(--silver); letter-spacing: 0.06em; text-transform: uppercase; }
+  .ranks { display: grid; gap: 0; margin-top: 12px; }
+  .ranks li { display: grid; grid-template-columns: 36px 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+  .ranks p { color: var(--silver-2); font-size: 0.92rem; margin-top: 2px; }
+  .pill { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 500 0.72rem var(--font-mono); }
+  .p-defect { border: 1.5px solid var(--defect); color: var(--defect); }
+  .p-coverage { border: 1.5px solid var(--coverage); color: var(--coverage); }
+  .p-redundant { border: 1.5px dashed #555; color: var(--silver); }
+
+  /* q-table */
+  .q-table { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-top: 8px; }
+  .q-row { display: grid; grid-template-columns: 0.8fr 1.2fr 1.2fr 0.8fr; gap: 12px; padding: 14px 18px; font-size: 0.9rem; border-top: 1px solid var(--line); }
+  .q-row:first-child { border-top: 0; }
+  .q-head { background: var(--graphite); font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--silver); }
+  .q-row span:last-child { color: var(--silver); }
+  @media (max-width: 640px) { .q-row { grid-template-columns: 1fr 1fr; } .q-head { display: none; } .q-row span:first-child { grid-column: 1 / -1; color: var(--white); } }
+
+  .hw { padding: 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--graphite); row-gap: 14px; font-size: 0.85rem; }
+  .hw dd { color: var(--silver-2); }
+
+  .limits li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 18px 0; border-top: 1px solid var(--line); }
+  .limits li:last-child { border-bottom: 1px solid var(--line); }
+  .limits .mono { font-size: 0.72rem; padding-top: 4px; }
+  .limits p { color: var(--silver-2); }
+  .limits strong { color: var(--white); font-weight: 500; }
+</style>
+
+<script>
+  const links = document.querySelectorAll<HTMLAnchorElement>('[data-toc]');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting) links.forEach((l) => l.classList.toggle('active', l.dataset.toc === e.target.id));
+    });
+  }, { rootMargin: '-40% 0px -55% 0px' });
+  document.querySelectorAll('.block').forEach((b) => io.observe(b));
+</script>

@@ -1,0 +1,49 @@
+---
+import Wordmark from './Wordmark.astro';
+import { site, nav } from '../data/site';
+const year = new Date().getFullYear();
+---
+<footer class="footer">
+  <div class="container">
+    <div class="top">
+      <div class="stack-sm">
+        <Wordmark height={22} />
+        <p class="muted small">{site.tagline}</p>
+      </div>
+      <div class="cols">
+        <div>
+          <p class="eyebrow">Site</p>
+          <ul class="list-clean">
+            <li><a href="/">Home</a></li>
+            {nav.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+            <li><a href="/contact/">Contact</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="eyebrow">Reach us</p>
+          <ul class="list-clean">
+            <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
+            {site.socials.map((s) => <li><a href={s.href} rel="noopener">{s.label}</a></li>)}
+          </ul>
+        </div>
+      </div>
+    </div>
+    <hr class="rule" />
+    <div class="bottom mono">
+      <span>© {year} SCOPE · {site.location}</span>
+      <span>{site.competition}</span>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer { border-top: 1px solid var(--line-soft); padding: 64px 0 28px; background: var(--obsidian); position: relative; z-index: 1; }
+  .top { display: flex; justify-content: space-between; gap: 48px; flex-wrap: wrap; margin-bottom: 48px; }
+  .small { font-size: 0.9rem; }
+  .cols { display: flex; gap: clamp(40px, 8vw, 96px); }
+  .cols .eyebrow { margin-bottom: 14px; }
+  .cols li + li { margin-top: 8px; }
+  .cols a { color: var(--silver-2); text-decoration: none; font-size: 0.92rem; }
+  .cols a:hover { color: var(--white); }
+  .bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; padding-top: 24px; color: #5e5e5e; font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; }
+</style>

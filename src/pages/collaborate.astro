@@ -1,0 +1,65 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { asks } from '../data/collaborate';
+import { site } from '../data/site';
+---
+<Base title="Collaborate" description="Where SCOPE needs help: mentorship, edge AI expertise, inspection data, industry feedback, testing sites and sponsorship.">
+  <PageHeader
+    eyebrow="Partner with us"
+    title="Help us take SCOPE<br />off the bench."
+    lead="We're a small student team. A short conversation, a dataset or an afternoon at a test site would move SCOPE forward more than anything else."
+  >
+    <div class="btn-row">
+      <a href="/contact/" class="btn btn-primary">Get in touch <span class="arrow">→</span></a>
+      <a href={`mailto:${site.email}?subject=Collaborating%20with%20SCOPE`} class="btn btn-ghost">Email us directly</a>
+    </div>
+  </PageHeader>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Where we need help</p>
+        <h2 class="h2">Six specific asks.</h2>
+      </div>
+      <div class="grid grid-3">
+        {asks.map((a, i) => (
+          <a class="card card-link ask reveal" href={`/contact/?topic=${encodeURIComponent(a.t)}`}>
+            <span class="num">{String(i + 1).padStart(2, '0')}</span>
+            <h3 class="h3">{a.t}</h3>
+            <p>{a.d}</p>
+            <span class="mono who">{a.who}</span>
+            <span class="go" aria-hidden="true">→</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container split">
+      <div class="stack-sm">
+        <p class="eyebrow">What you get</p>
+        <h2 class="h2">What working with us looks like.</h2>
+      </div>
+      <ul class="list-clean give">
+        <li class="reveal"><span class="mono dim">01</span><p>Credit on this site and in our Conrad Challenge submission, if you'd like it.</p></li>
+        <li class="reveal"><span class="mono dim">02</span><p>Regular, short updates. We won't take more of your time than you offer.</p></li>
+        <li class="reveal"><span class="mono dim">03</span><p>Careful handling of anything you share. Data stays private unless you say otherwise.</p></li>
+        <li class="reveal"><span class="mono dim">04</span><p>Early look at the results, and a team that genuinely wants to hear where we're wrong.</p></li>
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .ask { display: grid; gap: 10px; align-content: start; }
+  .ask .num { margin-bottom: 16px; }
+  .who { font-size: 0.68rem; color: var(--silver); letter-spacing: 0.04em; margin-top: 8px; }
+  .go { position: absolute; top: 22px; right: 24px; color: var(--silver); transition: transform 180ms var(--ease), color 180ms; }
+  .ask:hover .go { transform: translateX(3px); color: var(--white); }
+  .give li { display: grid; grid-template-columns: 48px 1fr; gap: 12px; padding: 20px 0; border-top: 1px solid var(--line); }
+  .give li:last-child { border-bottom: 1px solid var(--line); }
+  .give .mono { font-size: 0.72rem; padding-top: 4px; }
+  .give p { color: var(--silver-2); font-size: 1.05rem; }
+</style>

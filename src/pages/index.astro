@@ -1,0 +1,170 @@
+---
+import Base from '../layouts/Base.astro';
+import Topo from '../components/Topo.astro';
+import Pipeline from '../components/Pipeline.astro';
+import BandwidthDemo from '../components/BandwidthDemo.astro';
+
+const problems = [
+  { n: '01', t: 'Limited connectivity', d: 'Refineries, pipelines and offshore sites often sit at the edge of coverage. A drone can capture far more than the link can carry.' },
+  { n: '02', t: 'Missed defects', d: 'When footage is sent in the order it was recorded, the one frame showing corrosion can be stuck behind hundreds of ordinary ones.' },
+  { n: '03', t: 'Delayed inspections', d: 'Teams wait to download everything after landing, then sift through it by hand. Problems are found hours or days later.' },
+];
+const applications = [
+  { t: 'Oil & gas pipelines', d: 'Long, remote runs where coverage drops for kilometres at a time.' },
+  { t: 'Refinery piping', d: 'Dense pipe racks with many near-identical views and few that matter.' },
+  { t: 'Water & utilities', d: 'Aqueducts and treatment plants inspected on tight budgets.' },
+  { t: 'Industrial plants', d: 'Chemical and power facilities where downtime for inspection is costly.' },
+];
+---
+<Base>
+  <!-- HERO -->
+  <section class="hero">
+    <Topo intensity={1.15} interactive />
+    <div class="hero-grid grid-bg" aria-hidden="true"></div>
+    <div class="hero-fade" aria-hidden="true"></div>
+    <div class="container hero-inner">
+      <p class="eyebrow reveal">Intelligent aerial inspection</p>
+      <h1 class="display reveal">Every byte<br />should count.</h1>
+      <p class="lead reveal">Intelligent data prioritization for bandwidth-constrained drone inspections.</p>
+      <div class="btn-row reveal">
+        <a href="/technology/" class="btn btn-primary">Explore SCOPE <span class="arrow">→</span></a>
+        <a href="#how" class="btn btn-ghost">How it works</a>
+      </div>
+    </div>
+    <div class="container hero-foot mono">
+      <span>Edge AI-based drone system for pipe inspection and monitoring</span>
+      <span class="dim">Scroll</span>
+    </div>
+  </section>
+
+  <!-- PROBLEM -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head reveal">
+        <p class="eyebrow">The problem</p>
+        <h2 class="h2">More data. Limited bandwidth.</h2>
+        <p class="lead">Inspection drones capture high-resolution imagery faster than remote networks can send it. Something has to give, and today it's usually the frame that mattered.</p>
+      </div>
+      <div class="grid grid-3">
+        {problems.map((p) => (
+          <article class="card reveal"><span class="num">{p.n}</span><h3 class="h3">{p.t}</h3><p>{p.d}</p></article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- INTRODUCING -->
+  <section class="section intro">
+    <div class="container split">
+      <div class="reveal stack-sm">
+        <p class="eyebrow">Introducing SCOPE</p>
+        <h2 class="h2">The drone decides what's worth sending.</h2>
+      </div>
+      <div class="reveal intro-body">
+        <p class="lead">SCOPE runs computer vision on the drone itself. It recognises defects, keeps track of which parts of the pipe it has already covered, and spends the available bandwidth on what an inspector actually needs to see first.</p>
+        <dl class="kv facts">
+          <dt>Where it runs</dt><dd>On the drone (edge AI)</dd>
+          <dt>What it looks for</dt><dd>Corrosion, cracks, coating damage, leaks</dd>
+          <dt>What it saves</dt><dd>Bandwidth, time to first finding</dd>
+          <dt>Stage</dt><dd>Prototype in development</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section class="section" id="how">
+    <div class="container">
+      <div class="section-head reveal">
+        <p class="eyebrow">How SCOPE works</p>
+        <h2 class="h2">Five steps, all on board.</h2>
+      </div>
+      <Pipeline />
+    </div>
+  </section>
+
+  <!-- DEMO -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head reveal">
+        <p class="eyebrow">Try it</p>
+        <h2 class="h2">Turn the bandwidth down.</h2>
+        <p class="lead">Drag the slider and watch what reaches the inspector. Sending everything in order runs out of room long before the last defect. SCOPE sends defects first.</p>
+      </div>
+      <div class="reveal"><BandwidthDemo /></div>
+    </div>
+  </section>
+
+  <!-- APPLICATIONS -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head reveal">
+        <p class="eyebrow">Potential applications</p>
+        <h2 class="h2">Anywhere pipes run far from a good signal.</h2>
+      </div>
+      <div class="grid grid-4">
+        {applications.map((a, i) => (
+          <article class="card reveal"><span class="num">{String(i + 1).padStart(2, '0')}</span><h3 class="h3">{a.t}</h3><p>{a.d}</p></article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- IMPACT -->
+  <section class="section impact">
+    <div class="container split">
+      <div class="reveal stack-sm">
+        <p class="eyebrow">Intended impact</p>
+        <h2 class="h2">Find it sooner. Fix it before it fails.</h2>
+      </div>
+      <ul class="list-clean impact-list">
+        <li class="reveal"><span class="mono dim">Safety</span><p>Earlier warning of corrosion and leaks, fewer people sent up pipe racks to look.</p></li>
+        <li class="reveal"><span class="mono dim">Environment</span><p>Small leaks caught before they become spills.</p></li>
+        <li class="reveal"><span class="mono dim">Cost</span><p>Inspections that finish in one flight, without hauling hard drives back to an office.</p></li>
+        <li class="reveal"><span class="mono dim">Access</span><p>Useful inspection where good connectivity was never an option.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="section cta">
+    <Topo intensity={0.6} />
+    <div class="cta-fade" aria-hidden="true"></div>
+    <div class="container cta-inner reveal">
+      <p class="eyebrow">Collaborate</p>
+      <h2 class="h1">Help us take SCOPE<br />off the bench.</h2>
+      <p class="lead">We're looking for mentors, inspection data, industry feedback and places to test the prototype.</p>
+      <div class="btn-row">
+        <a href="/collaborate/" class="btn btn-primary">Partner with us <span class="arrow">→</span></a>
+        <a href="/progress/" class="btn btn-ghost">See our progress</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { position: relative; min-height: calc(100svh - 64px); display: flex; flex-direction: column; justify-content: center; overflow: hidden; margin-top: -1px; }
+  .hero-grid { position: absolute; inset: 0; opacity: 0.6; }
+  .hero-fade { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 60% at 30% 50%, rgba(8,8,8,0.75), transparent 70%), linear-gradient(to bottom, transparent 70%, var(--obsidian)); }
+  .hero-inner { position: relative; display: grid; gap: 28px; padding-block: 80px; }
+  .hero-inner .lead { max-width: 34ch; }
+  .hero-foot { position: relative; display: flex; justify-content: space-between; gap: 16px; padding-bottom: 28px; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--silver); }
+  @media (max-width: 640px) { .hero-foot .dim { display: none; } }
+
+  .intro-body { display: grid; gap: 36px; }
+  .facts { padding-top: 28px; border-top: 1px solid var(--line); row-gap: 12px; }
+  .facts dd { color: var(--white); }
+
+  .impact-list { display: grid; }
+  .impact-list li { display: grid; grid-template-columns: 140px 1fr; gap: 20px; padding: 22px 0; border-top: 1px solid var(--line); }
+  .impact-list li:last-child { border-bottom: 1px solid var(--line); }
+  .impact-list .mono { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; padding-top: 3px; }
+  .impact-list p { font-size: 1.08rem; color: var(--silver-2); }
+  @media (max-width: 520px) { .impact-list li { grid-template-columns: 1fr; gap: 6px; } }
+
+  .cta { overflow: hidden; }
+  .cta-fade { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(8,8,8,0.85) 20%, rgba(8,8,8,0.4) 70%); pointer-events: none; }
+  .cta-inner { position: relative; display: grid; gap: 24px; justify-items: center; text-align: center; }
+  .cta-inner .lead { max-width: 46ch; }
+  .cta-inner .eyebrow::before { display: none; }
+</style>

@@ -1,0 +1,169 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { timeline, findings, challenges, media, videoEmbed } from '../data/progress';
+const stateLabel = { done: 'Done', active: 'In progress', next: 'Upcoming' } as const;
+const done = timeline.filter((t) => t.state === 'done').length;
+const upcoming = timeline.filter((t) => t.state !== 'done');
+---
+<Base title="Progress" description="SCOPE's development journal: timeline, prototypes, findings and what's next.">
+  <PageHeader
+    eyebrow="Progress"
+    title="Development journal."
+    lead="What we've built, what we've measured, and what broke along the way. Updated as SCOPE develops."
+  >
+    <div class="meter mono" aria-label={`${done} of ${timeline.length} milestones complete`}>
+      <span>{done}/{timeline.length} milestones</span>
+      <span class="bar"><span style={`width:${(done / timeline.length) * 100}%`}></span></span>
+    </div>
+  </PageHeader>
+
+  <!-- Timeline -->
+  <section class="section">
+    <div class="container split">
+      <div class="stack-sm side">
+        <p class="eyebrow">Timeline</p>
+        <h2 class="h2">From idea to flight.</h2>
+      </div>
+      <ol class="list-clean timeline">
+        {timeline.map((e) => (
+          <li class={`reveal t-${e.state}`}>
+            <span class="dot" aria-hidden="true"></span>
+            <div class="t-head">
+              <span class="mono muted">{e.date}</span>
+              <span class="tag" data-state={e.state}>{stateLabel[e.state]}</span>
+            </div>
+            <h3 class="h3">{e.title}</h3>
+            <p>{e.body}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- Media -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Prototypes & CAD</p>
+        <h2 class="h2">Hardware on the bench.</h2>
+      </div>
+      <div class="grid grid-3">
+        {media.length > 0
+          ? media.map((m) => (
+              <figure class="fig reveal"><img src={m.src} alt={m.alt} loading="lazy" /><figcaption class="mono">{m.caption}</figcaption></figure>
+            ))
+          : ['Prototype photo', 'CAD render', 'Test setup'].map((l) => <div class="placeholder reveal">{l}<br />coming soon</div>)}
+      </div>
+    </div>
+  </section>
+
+  <!-- Findings -->
+  <section class="section">
+    <div class="container split">
+      <div class="stack-sm side">
+        <p class="eyebrow">Experimental findings</p>
+        <h2 class="h2">Numbers we'll stand behind.</h2>
+        <p class="muted">We only publish results we've measured and can repeat.</p>
+      </div>
+      <div class="table reveal" role="table" aria-label="Experimental findings">
+        <div class="row head mono" role="row"><span role="columnheader">Metric</span><span role="columnheader">Result</span></div>
+        {findings.map((f) => (
+          <div class="row" role="row">
+            <span role="cell"><strong>{f.metric}</strong><small class="mono">{f.note}</small></span>
+            <span role="cell" class={`mono val ${f.value === 'Pending' ? 'pending' : ''}`}>{f.value}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Challenges -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Challenges & solutions</p>
+        <h2 class="h2">What went wrong, and what we did.</h2>
+      </div>
+      <div class="grid grid-3">
+        {challenges.map((c, i) => (
+          <article class="card reveal ch">
+            <span class="num">C{String(i + 1).padStart(2, '0')}</span>
+            <p class="eyebrow">Problem</p>
+            <h3 class="h3">{c.problem}</h3>
+            <hr class="rule" />
+            <p class="eyebrow">Solution</p>
+            <p>{c.solution}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Upcoming + video -->
+  <section class="section">
+    <div class="container split">
+      <div class="stack-sm side">
+        <p class="eyebrow">Upcoming milestones</p>
+        <h2 class="h2">Next on the list.</h2>
+      </div>
+      <ul class="list-clean next">
+        {upcoming.map((u) => (
+          <li class="reveal"><span class="mono muted">{u.date}</span><span>{u.title}</span><span class="tag" data-state={u.state}>{stateLabel[u.state]}</span></li>
+        ))}
+      </ul>
+    </div>
+    <div class="container video">
+      {videoEmbed
+        ? <iframe src={videoEmbed} title="SCOPE innovation video" loading="lazy" allow="fullscreen; picture-in-picture" allowfullscreen></iframe>
+        : <div class="placeholder video-ph">Innovation video<br />coming soon</div>}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .meter { display: flex; align-items: center; gap: 14px; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--silver); margin-top: 8px; }
+  .meter .bar { width: 160px; height: 2px; background: #2a2a2a; }
+  .meter .bar span { display: block; height: 100%; background: var(--white); }
+
+  .side { position: sticky; top: 96px; }
+  @media (max-width: 860px) { .side { position: static; } }
+
+  .timeline { position: relative; display: grid; }
+  .timeline::before { content: ''; position: absolute; left: 5px; top: 8px; bottom: 8px; width: 1px; background: var(--line); }
+  .timeline li { position: relative; padding: 0 0 40px 36px; display: grid; gap: 8px; }
+  .timeline li:last-child { padding-bottom: 0; }
+  .dot { position: absolute; left: 0; top: 5px; width: 11px; height: 11px; border-radius: 50%; background: var(--obsidian); border: 1px solid #555; }
+  .t-done .dot { background: var(--white); border-color: var(--white); }
+  .t-active .dot { border-color: var(--white); box-shadow: 0 0 0 4px rgba(248,248,248,0.12); }
+  .t-head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .t-head .mono { font-size: 0.72rem; }
+  .timeline p { color: var(--silver-2); max-width: 56ch; }
+  .t-next h3, .t-next p { opacity: 0.7; }
+
+  .fig { margin: 0; }
+  .fig img { border-radius: var(--radius); border: 1px solid var(--line); aspect-ratio: 4/3; object-fit: cover; width: 100%; }
+  .fig figcaption { font-size: 0.7rem; color: var(--silver); margin-top: 10px; }
+  .placeholder { aspect-ratio: 4/3; }
+
+  .table { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; padding: 18px 20px; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .row strong { font-weight: 500; display: block; }
+  .row small { display: block; font-size: 0.7rem; color: var(--silver); margin-top: 4px; }
+  .head { background: var(--graphite); font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--silver); }
+  .val { font-size: 0.85rem; }
+  .val.pending { color: #666; }
+
+  .ch { display: grid; gap: 10px; align-content: start; }
+  .ch .num { margin-bottom: 12px; }
+  .ch .rule { margin: 10px 0; }
+
+  .next li { display: grid; grid-template-columns: 120px 1fr auto; gap: 16px; align-items: center; padding: 18px 0; border-top: 1px solid var(--line); }
+  .next li:last-child { border-bottom: 1px solid var(--line); }
+  .next .mono { font-size: 0.72rem; }
+  @media (max-width: 520px) { .next li { grid-template-columns: 1fr auto; } .next li .mono { grid-column: 1 / -1; } }
+
+  .video { margin-top: 80px; }
+  .video iframe, .video-ph { width: 100%; aspect-ratio: 16/9; border: 0; border-radius: var(--radius); }
+</style>

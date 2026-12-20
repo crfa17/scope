@@ -1,0 +1,35 @@
+---
+// Vector recreation of the SCOPE block wordmark (no shadows, sharp at any size).
+interface Props { height?: number; class?: string; label?: boolean }
+const { height = 18, class: cls = '', label = true } = Astro.props;
+---
+<svg
+  class={`wordmark ${cls}`}
+  viewBox="0 0 1042 250"
+  height={height}
+  width={Math.round((height * 1042) / 250)}
+  role={label ? 'img' : undefined}
+  aria-label={label ? 'SCOPE' : undefined}
+  aria-hidden={label ? undefined : 'true'}
+  fill="currentColor"
+>
+  <!-- S -->
+  <rect x="0" y="0" width="187" height="57" />
+  <rect x="0" y="0" width="62" height="152" />
+  <rect x="0" y="97" width="187" height="55" />
+  <rect x="125" y="97" width="62" height="153" />
+  <rect x="0" y="193" width="187" height="57" />
+  <!-- C -->
+  <rect x="214" y="0" width="188" height="57" />
+  <rect x="214" y="0" width="62" height="250" />
+  <rect x="214" y="193" width="188" height="57" />
+  <!-- O -->
+  <path fill-rule="evenodd" d="M427 0h187v250H427z M490 57v136h62V57z" />
+  <!-- P -->
+  <path fill-rule="evenodd" d="M642 0h187v180H704v70h-62z M704 57v65h63V57z" />
+  <!-- E -->
+  <rect x="855" y="0" width="187" height="57" />
+  <rect x="855" y="0" width="62" height="250" />
+  <rect x="855" y="97" width="187" height="55" />
+  <rect x="855" y="193" width="187" height="57" />
+</svg>

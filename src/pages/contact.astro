@@ -1,0 +1,233 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { site } from '../data/site';
+import { asks } from '../data/collaborate';
+---
+<Base title="Contact" description="Get in touch with the SCOPE team.">
+  <PageHeader eyebrow="Contact" title="Say hello." lead="Questions, feedback, an offer to help, or a reason we're wrong. We read everything." />
+
+  <section class="section">
+    <div class="container split">
+      <div class="stack-sm side">
+        <p class="eyebrow">Email</p>
+        <a class="email" href={`mailto:${site.email}`}>{site.email}</a>
+        <button type="button" class="btn btn-ghost copy" data-copy={site.email}>Copy address</button>
+        <dl class="kv where">
+          <dt>Based in</dt><dd>{site.location}</dd>
+          <dt>Competing in</dt><dd>{site.competition}</dd>
+        </dl>
+      </div>
+
+      <div class="card form-card">
+        <form class="form" data-form novalidate>
+          <div class="field">
+            <label for="name">Name</label>
+            <input id="name" name="name" autocomplete="name" required maxlength="120" aria-describedby="name-msg" />
+            <p class="msg" id="name-msg" data-error="Enter your name so we know who to reply to."></p>
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="254" aria-describedby="email-msg" />
+            <p class="msg" id="email-msg" data-error="Enter an email address like name@domain.com.">We'll only use this to reply.</p>
+          </div>
+          <div class="field">
+            <label for="organisation">Organisation <span class="dim">(optional)</span></label>
+            <input id="organisation" name="organisation" autocomplete="organization" maxlength="160" />
+          </div>
+          <div class="field">
+            <label for="topic">Topic</label>
+            <select id="topic" name="topic">
+              <option>General question</option>
+              {asks.map((a) => <option>{a.t}</option>)}
+              <option>Press / media</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="message">Message</label>
+            <textarea id="message" name="message" rows="6" required maxlength="5000" aria-describedby="message-msg"></textarea>
+            <p class="msg" id="message-msg" data-error="Add a short message so we know how to help."></p>
+          </div>
+          <!-- Honeypot: hidden from people, bots tend to fill it. -->
+          <div class="hp" aria-hidden="true">
+            <label for="website">Website</label>
+            <input id="website" name="website" tabindex="-1" autocomplete="off" />
+          </div>
+          <button class="btn btn-primary submit" type="submit"><span data-label>Send message</span> <span class="arrow">→</span></button>
+          <div class="alert" role="alert" data-alert hidden>
+            <p>We couldn't send your message. Check your connection and try again, or email us directly.</p>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-ghost sm">Try again</button>
+              <a class="btn btn-ghost sm" data-mailto href={`mailto:${site.email}`}>Open in email app</a>
+              <button type="button" class="btn btn-ghost sm" data-copy-error>Copy error details</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="done" data-done hidden tabindex="-1">
+          <p class="eyebrow">Message sent</p>
+          <h2 class="h3">Thanks, we've got it.</h2>
+          <p class="muted">We'll reply to <span data-done-email></span>, usually within a few days.</p>
+          <button type="button" class="btn btn-ghost sm" data-again>Send another message</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .side { position: sticky; top: 96px; display: grid; gap: 16px; justify-items: start; }
+  @media (max-width: 860px) { .side { position: static; } }
+  .email { font: 500 clamp(1.4rem, 3vw, 2rem)/1.15 var(--font-display); letter-spacing: -0.03em; text-decoration: none; overflow-wrap: anywhere; }
+  .email:hover { text-decoration: underline; text-underline-offset: 6px; }
+  .copy { height: 38px; font-size: 0.85rem; }
+  .where { margin-top: 24px; row-gap: 10px; }
+
+  .form { display: grid; gap: 20px; }
+  .field { display: grid; gap: 8px; }
+  label { font-size: 0.85rem; color: var(--silver-2); }
+  input, select, textarea {
+    font: 400 1rem/1.4 var(--font-body); color: var(--white);
+    background: var(--obsidian); border: 1px solid #333; border-radius: 10px; padding: 12px 14px; width: 100%;
+    transition: border-color 150ms;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--white); }
+  textarea { resize: vertical; }
+  [aria-invalid='true'] { border-color: var(--defect); }
+  .card .msg { font-size: 0.8rem; color: var(--silver); min-height: 0; }
+  .card .msg:empty { display: none; }
+  .card .msg.is-error { color: var(--defect); }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .submit { justify-self: start; }
+  .submit[aria-busy='true'] { opacity: 0.7; cursor: progress; }
+  .submit[aria-busy='true'] .arrow { animation: pulse 1s infinite; }
+  .alert { border: 1px solid rgba(255,107,61,0.4); border-radius: 10px; padding: 16px; display: grid; gap: 12px; }
+  .card .alert p { color: var(--white); font-size: 0.9rem; }
+  .btn.sm { height: 36px; padding: 0 14px; font-size: 0.85rem; }
+  .done { display: grid; gap: 12px; justify-items: start; outline: none; }
+  .done[hidden], .form[hidden], .alert[hidden] { display: none; }
+</style>
+
+<script>
+  import { site } from '../data/site';
+
+  const SUPABASE_URL = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
+  const SUPABASE_KEY = import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+
+  const form = document.querySelector<HTMLFormElement>('[data-form]')!;
+  const done = document.querySelector<HTMLElement>('[data-done]')!;
+  const alertBox = form.querySelector<HTMLElement>('[data-alert]')!;
+  const submitBtn = form.querySelector<HTMLButtonElement>('.submit')!;
+  const label = submitBtn.querySelector<HTMLElement>('[data-label]')!;
+  let lastError = '';
+
+  // Pre-select topic from /contact/?topic=...
+  const topic = new URLSearchParams(location.search).get('topic');
+  if (topic) {
+    const sel = form.querySelector<HTMLSelectElement>('#topic')!;
+    if ([...sel.options].some((o) => o.text === topic)) sel.value = topic;
+  }
+
+  // --- Validation: on first blur; errors clear on focus/typing; submit never disabled ---
+  const validators: Record<string, (v: string) => boolean> = {
+    name: (v) => v.trim().length > 0,
+    email: (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim()),
+    message: (v) => v.trim().length > 0,
+  };
+  const fields = Object.keys(validators).map((n) => form.elements.namedItem(n) as HTMLInputElement | HTMLTextAreaElement);
+  const helper = new Map(fields.map((f) => [f, document.getElementById(`${f.name}-msg`)!.textContent || '']));
+
+  function setError(f: HTMLInputElement | HTMLTextAreaElement, on: boolean) {
+    const msg = document.getElementById(`${f.name}-msg`)!;
+    if (on) { f.setAttribute('aria-invalid', 'true'); msg.textContent = msg.dataset.error!; msg.classList.add('is-error'); }
+    else { f.removeAttribute('aria-invalid'); msg.textContent = helper.get(f)!; msg.classList.remove('is-error'); }
+  }
+  const check = (f: HTMLInputElement | HTMLTextAreaElement) => validators[f.name](f.value);
+
+  fields.forEach((f) => {
+    f.addEventListener('blur', () => { f.dataset.touched = '1'; setError(f, !check(f)); });
+    f.addEventListener('focus', () => { if (f.getAttribute('aria-invalid')) setError(f, false); });
+    f.addEventListener('input', () => { if (f.getAttribute('aria-invalid')) setError(f, false); });
+  });
+
+  function mailtoHref(d: FormData) {
+    const subject = `[SCOPE] ${d.get('topic')}`;
+    const body = `${d.get('message')}\n\n— ${d.get('name')}${d.get('organisation') ? `, ${d.get('organisation')}` : ''} (${d.get('email')})`;
+    return `mailto:${site.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+
+  function busy(on: boolean) {
+    submitBtn.setAttribute('aria-busy', String(on));
+    label.textContent = on ? 'Sending…' : 'Send message';
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (submitBtn.getAttribute('aria-busy') === 'true') return;
+
+    const invalid = fields.filter((f) => !check(f));
+    fields.forEach((f) => setError(f, invalid.includes(f)));
+    if (invalid.length) { invalid[0].focus({ preventScroll: true }); invalid[0].scrollIntoView({ block: 'center', behavior: 'smooth' }); setError(invalid[0], true); return; }
+
+    const d = new FormData(form);
+    form.querySelector<HTMLAnchorElement>('[data-mailto]')!.href = mailtoHref(d);
+
+    // Honeypot filled → pretend success, store nothing.
+    if ((d.get('website') as string)?.trim()) return showDone(d);
+
+    // No Supabase configured (e.g. env vars missing on the host) → fall back to email app.
+    if (!SUPABASE_URL || !SUPABASE_KEY) { location.href = mailtoHref(d); return; }
+
+    alertBox.hidden = true;
+    busy(true);
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/contact_messages`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({
+          name: String(d.get('name')).trim(),
+          email: String(d.get('email')).trim(),
+          organisation: String(d.get('organisation') || '').trim() || null,
+          topic: String(d.get('topic')),
+          message: String(d.get('message')).trim(),
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      showDone(d);
+    } catch (err) {
+      lastError = JSON.stringify({ error: String(err), time: new Date().toISOString(), page: location.pathname });
+      alertBox.hidden = false;
+    } finally {
+      busy(false);
+    }
+  });
+
+  function showDone(d: FormData) {
+    done.querySelector('[data-done-email]')!.textContent = String(d.get('email'));
+    form.hidden = true;
+    done.hidden = false;
+    done.focus({ preventScroll: true });
+    done.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
+  done.querySelector('[data-again]')!.addEventListener('click', () => {
+    form.reset();
+    fields.forEach((f) => { delete f.dataset.touched; setError(f, false); });
+    alertBox.hidden = true;
+    done.hidden = true;
+    form.hidden = false;
+    (form.elements.namedItem('name') as HTMLInputElement).focus();
+  });
+
+  form.querySelector('[data-copy-error]')!.addEventListener('click', async (e) => {
+    const btn = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(lastError); btn.textContent = 'Copied'; } catch { btn.textContent = 'Copy failed'; }
+    setTimeout(() => (btn.textContent = 'Copy error details'), 1800);
+  });
+
+  document.querySelector<HTMLButtonElement>('[data-copy]')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(btn.dataset.copy!); btn.textContent = 'Copied'; } catch { btn.textContent = 'Copy failed'; }
+    setTimeout(() => (btn.textContent = 'Copy address'), 1800);
+  });
+</script>
