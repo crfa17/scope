@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import PageHeader from '../components/PageHeader.astro';
 import BandwidthDemo from '../components/BandwidthDemo.astro';
+import Wordmark from '../components/Wordmark.astro';
 
 const toc = [
   ['engine', 'How SCOPE works'],
@@ -45,9 +46,10 @@ const categories = [
 <Base title="Technology" description="How SCOPE analyses incoming data, prioritizes it against existing coverage and adapts to the connectivity available.">
   <PageHeader
     eyebrow="Technology"
-    title="The SCOPE engine."
     lead="An overview of how SCOPE evaluates incoming data and decides what to transmit, what to compress and what to keep on board."
-  />
+  >
+    <Fragment slot="title">The <Wordmark height={64} /> engine.</Fragment>
+  </PageHeader>
 
   <div class="container tech">
     <aside class="toc" aria-label="On this page">
