@@ -18,7 +18,7 @@ export const fx = {
     firstAfter: [5, 12],
     every: [20, 40],
     events: [
-      'dino', 'ufo', 'drone', 'cat', 'robot', 'duck',
+      'dino', 'ufo', 'drone', 'cat', 'chase', 'duck',
       'astronaut', 'meteor', 'eyes', 'screw', 'cursor', 'inspect'] as const,
   },
 

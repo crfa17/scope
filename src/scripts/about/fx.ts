@@ -6,7 +6,7 @@
 // page) and respect reduced motion. Only transform and opacity are animated.
 import { fx } from '../../data/about-fx';
 import { scanLines } from '../../data/about';
-import { art, pixels, dinoFrames, catFrames, pebble, cone } from './art';
+import { art, pixels, pixelsPal, dinoFrames, robotFrames, robotPalette, catFrames, pebble, cone } from './art';
 
 type Pt = { x: number; y: number };
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -252,7 +252,8 @@ export function startFx() {
   // ================= Random events =================
   type Ev = { name: string; ready: () => boolean; run: (t: number) => Promise<void> };
 
-  const dinoSvg = (rows: string[]) => pixels(rows, 3);
+  const dinoSvg = (rows: string[]) => pixels(rows, 1.5);
+  const robotSvg = (rows: string[]) => pixelsPal(rows, robotPalette, 2.6);
   const events: Ev[] = [
     {
       name: 'dino',
@@ -263,7 +264,7 @@ export function startFx() {
         run.innerHTML = `<div class="jumper"><span class="f fa">${dinoSvg(dinoFrames.a)}</span><span class="f fb">${dinoSvg(dinoFrames.b)}</span></div>`;
         run.style.pointerEvents = 'auto';
         const jumper = run.querySelector('.jumper')!;
-        const dw = 45, dh = 39, groundY = g.y + g.h - dh - 1;
+        const dw = 56, dh = 42, groundY = g.y + g.h - dh - 1;
         const obs: number[] = [];
         const n = 3;
         for (let i = 0; i < n; i++) {
@@ -376,29 +377,39 @@ export function startFx() {
       },
     },
     {
-      name: 'robot',
+      // Along a dashed section line: usually the T-rex chases the robot, now and then the robot chases a scared T-rex
+      name: 'chase',
       ready: () => ledges().length > 0,
       run: async (t) => {
         const ly = pick(ledges());
-        const w = 30;
-        const r = el(doc, 'fx-robot walking', art.robot, w);
-        const y = ly - w * 1.45 + 1;
-        const W_ = doc.clientWidth, x0 = -40, x1 = W_ + 40, trip = W_ * rand(0.35, 0.6);
-        const leg = (x: number) => `translate(${x}px, ${y}px)`;
-        const v = (x1 - x0) / 9000;
-        await ctl.play(r, [{ transform: leg(x0) }, { transform: leg(trip) }], { duration: (trip - x0) / v, easing: 'linear', fill: 'both' });
-        if (!ctl.live(t)) return;
-        r.classList.remove('walking');
-        // trips forward, pauses, gets back up
-        const pivot = `translate(${trip}px, ${y}px)`;
-        r.style.transformOrigin = '70% 100%';
-        await ctl.play(r, [{ transform: `${pivot} rotate(0deg)` }, { transform: `${pivot} rotate(78deg)`, offset: 0.7 }, { transform: `${pivot} rotate(70deg)` }], { duration: 420, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'both' });
-        await ctl.sleep(0.9);
-        await ctl.play(r, [{ transform: `${pivot} rotate(70deg)` }, { transform: `${pivot} rotate(-6deg)`, offset: 0.75 }, { transform: `${pivot} rotate(0deg)` }], { duration: 700, easing: 'ease-out', fill: 'both' });
-        await ctl.sleep(0.4);
-        r.classList.add('walking');
-        await ctl.play(r, [{ transform: leg(trip) }, { transform: leg(x1) }], { duration: (x1 - trip) / v, easing: 'linear', fill: 'both' });
-        ctl.drop(r);
+        const robotChases = Math.random() < 0.3;
+        const ltr = Math.random() < 0.5;
+        const W_ = doc.clientWidth;
+        const rw = 31, rh = 42;
+        const dw = 56, dh = 42;
+        const frames = robotChases ? [dinoFrames.scaredA, dinoFrames.scaredB] : [dinoFrames.a, dinoFrames.b];
+        const dino = el(doc, 'fx-dino');
+        dino.innerHTML = `<div class="flip"><div class="jumper"><span class="f fa">${dinoSvg(frames[0])}</span><span class="f fb">${dinoSvg(frames[1])}</span></div></div>`;
+        const rf = robotChases ? [robotFrames.runA, robotFrames.runB] : [robotFrames.panicA, robotFrames.panicB];
+        const robot = el(doc, 'fx-pxrobot', `<div class="flip"><div class="jumper"><span class="f fa">${robotSvg(rf[0])}</span><span class="f fb">${robotSvg(rf[1])}</span></div></div>`);
+        // both sprites face right; mirror them when running left
+        if (!ltr) [dino, robot].forEach((n) => (n.querySelector<HTMLElement>('.flip')!.style.transform = 'scaleX(-1)'));
+        const gap = 78; // distance between the two
+        const leader = robotChases ? dino : robot, chaser = robotChases ? robot : dino;
+        const lw = robotChases ? dw : rw, cw = robotChases ? rw : dw;
+        const yOf = (n: HTMLElement) => ly - (n === dino ? dh : rh) + 1;
+        const span = W_ + 2 * (gap + 120);
+        const x0 = ltr ? -lw - 20 : W_ + 20, dir = ltr ? 1 : -1;
+        const dur = rand(4200, 5200);
+        const run = (n: HTMLElement, start: number) => ctl.play(n, [
+          { transform: `translate(${start}px, ${yOf(n)}px)` },
+          { transform: `translate(${start + dir * span}px, ${yOf(n)}px)` },
+        ], { duration: dur, easing: 'linear', fill: 'both' });
+        // little hops so the running reads at a glance
+        ctl.animate(dino.querySelector('.jumper')!, [{ transform: 'translateY(0)' }, { transform: 'translateY(-4px)' }, { transform: 'translateY(0)' }], { duration: 220, iterations: Infinity, easing: 'ease-in-out' });
+        ctl.animate(robot.querySelector('.jumper')!, [{ transform: 'translateY(0)' }, { transform: 'translateY(-3px)' }, { transform: 'translateY(0)' }], { duration: 180, iterations: Infinity, easing: 'ease-in-out' });
+        await Promise.all([run(leader, x0), run(chaser, x0 - dir * (gap + (cw + lw) / 2))]);
+        ctl.drop(dino); ctl.drop(robot);
       },
     },
     {
@@ -535,13 +546,17 @@ export function startFx() {
     },
   ];
 
+  /** y positions (doc layer) of visible dashed lines the characters can run along */
   function ledges() {
     const d = doc.getBoundingClientRect();
-    return Array.from(document.querySelectorAll<HTMLElement>('[data-fx-ledge]'))
-      .map((s) => s.getBoundingClientRect().top)
-      .filter((y) => y > 140 && y < H() - 80)
-      .map((y) => y - d.top);
+    const ys = Array.from(document.querySelectorAll<HTMLElement>('[data-fx-ledge]'))
+      .filter((s) => getComputedStyle(s).borderTopStyle !== 'none')
+      .map((s) => s.getBoundingClientRect().top);
+    const g = document.querySelector('[data-fx-ground]');
+    if (g) ys.push(g.getBoundingClientRect().bottom);
+    return ys.filter((y) => y > 140 && y < H() - 30).map((y) => y - d.top);
   }
+
 
   // The drone visits each origin icon in turn: frames it, sweeps a scan over it and tags it
   async function inspect(t: number) {

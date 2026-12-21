@@ -158,8 +158,7 @@ const sorted = [...members].sort((a, b) => a.name.localeCompare(b.name));
     background-image: var(--grain);
   }
   /* Dark to paper at the top, paper to dark before the footer */
-  .paper::before, .paper::after { content: ''; position: absolute; left: 0; right: 0; pointer-events: none; z-index: 0; }
-  .paper::before { top: 0; height: 104px; background: linear-gradient(to bottom, var(--obsidian) 0, var(--obsidian) 36px, rgba(8,8,8,0.5) 60px, rgba(8,8,8,0.12) 84px, rgba(8,8,8,0) 104px); }
+  .paper::after { content: ''; position: absolute; left: 0; right: 0; pointer-events: none; z-index: 0; }
   .paper::after { bottom: 0; height: 84px; background: linear-gradient(to bottom, rgba(8,8,8,0), var(--obsidian)); }
   .ab-sec { position: relative; z-index: 1; }
   .paper :global(.section + .section) { border-top: 1px dashed #d6d2c7; }

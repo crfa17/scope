@@ -15,7 +15,7 @@
 
 /* Pixel sprites: two-frame walk cycles */
 .fx-dino .f, .fx-cat.walking .f { position: absolute; left: 0; top: 0; }
-.fx-dino .jumper { position: relative; width: 45px; height: 39px; }
+.fx-dino .jumper { position: relative; width: 56px; height: 42px; }
 .fx-dino { cursor: pointer; }
 .fx-dino .fb, .fx-cat.walking .wb { animation: fx-frame-b 220ms steps(1) infinite; }
 .fx-dino .fa, .fx-cat.walking .wa { animation: fx-frame-a 220ms steps(1) infinite; }
@@ -31,6 +31,13 @@
 .fx-robot.walking .arm-l { animation: fx-leg 320ms ease-in-out infinite alternate-reverse; transform-box: fill-box; transform-origin: 0 0; }
 .fx-robot.walking .arm-r { animation: fx-leg 320ms ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 100% 0; }
 .fx-cursor.fast .leg-l, .fx-cursor.fast .leg-r { animation-duration: 120ms; }
+.fx-robot.fast .leg-l, .fx-robot.fast .leg-r, .fx-robot.fast .arm-l, .fx-robot.fast .arm-r { animation-duration: 110ms; }
+/* a robot being chased throws its arms up */
+.fx-robot.panic .arm-l { transform-origin: 100% 0; animation: fx-flail-l 110ms ease-in-out infinite alternate; }
+.fx-robot.panic .arm-r { transform-origin: 0 0; animation: fx-flail-r 110ms ease-in-out infinite alternate; }
+@keyframes fx-flail-l { from { transform: rotate(80deg); } to { transform: rotate(120deg); } }
+@keyframes fx-flail-r { from { transform: rotate(-80deg); } to { transform: rotate(-120deg); } }
+.fx-dino .fa, .fx-dino .fb { animation-duration: 160ms; }
 @keyframes fx-leg { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
 
 /* Drone rotors */
@@ -72,3 +79,9 @@
 .fx-tag.ok .txt { color: #4fd1a5; }
 @keyframes fx-blink { 50% { opacity: 0.2; } }
 .o-icon.fx-spin-rotors .rotor { transform-box: fill-box; transform-origin: center; animation: fx-rotor 70ms linear infinite alternate; }
+
+/* Pixel robot in the chase */
+.fx-pxrobot .jumper { position: relative; width: 31px; height: 42px; }
+.fx-pxrobot .f { position: absolute; left: 0; top: 0; }
+.fx-pxrobot .fa { animation: fx-frame-a 150ms steps(1) infinite; }
+.fx-pxrobot .fb { animation: fx-frame-b 150ms steps(1) infinite; }
