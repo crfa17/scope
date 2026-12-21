@@ -1,0 +1,100 @@
+---
+// Personal team card: taped polaroid with a primary and a candid photo, details and a doodle.
+// Hover (mouse) or tap (touch, keyboard) shows the candid photo.
+import type { AboutMember } from '../../data/about';
+import { art } from '../../scripts/about/art';
+interface Props { m: AboutMember; i: number }
+const { m, i } = Astro.props;
+const initials = m.name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+const tilt = [-2.2, 1.6, -1.2, 2.4][i % 4];
+const first = m.name.split(' ')[0];
+---
+<article class="tcard" style={`--tilt:${tilt}deg`} data-member={m.short}>
+  <button type="button" class="polaroid" aria-pressed="false" aria-label={`Show the candid photo of ${first}`} data-flip>
+    <span class="tape" aria-hidden="true"></span>
+    <span class="frame" data-scan-target>
+      <span class="ph ph-main">
+        {m.photo ? <img src={m.photo} alt={`${m.name}`} loading="lazy" /> : <span class="ph-empty"><span class="ini">{initials}</span><span class="ph-note">photo to add</span></span>}
+      </span>
+      <span class="ph ph-alt">
+        {m.candid ? <img src={m.candid} alt={`Candid photo of ${m.name}`} loading="lazy" /> : <span class="ph-empty alt"><span class="ini">{initials}</span><span class="ph-note">candid photo to add</span></span>}
+      </span>
+    </span>
+    <span class="cap">{first}</span>
+  </button>
+
+  <div class="tbody solid-card">
+    <span class="tdoodle" aria-hidden="true" set:html={art[m.doodle]} />
+    <h3 class="tname">{m.name}</h3>
+    <p class="trole">{m.role}</p>
+    <p class="tworks">{m.works}</p>
+    <dl class="tfacts">
+      <div><dt>In their words</dt><dd class:list={[{ empty: !m.intro }]}>{m.intro || 'Introduction coming soon.'}</dd></div>
+      <div><dt>Fun fact</dt><dd class:list={[{ empty: !m.funFact }]}>{m.funFact || 'To be revealed.'}</dd></div>
+    </dl>
+    {m.links && m.links.length > 0 && (
+      <ul class="tlinks list-clean">
+        {m.links.map((l) => <li><a href={l.href} target="_blank" rel="noopener">{l.label} ↗</a></li>)}
+      </ul>
+    )}
+  </div>
+</article>
+
+<style>
+  .tcard { position: relative; display: grid; gap: 22px; align-content: start; }
+  .polaroid {
+    position: relative; display: block; width: 100%; padding: 10px 10px 0; border: 0; cursor: pointer;
+    background: #fffdf8; color: var(--ink); text-align: center;
+    box-shadow: 0 1px 1px rgba(17,17,17,0.06), 0 8px 20px -10px rgba(17,17,17,0.35);
+    transform: rotate(var(--tilt));
+    transition: transform var(--motion-300) var(--ease-out), box-shadow var(--motion-300) var(--ease-out);
+  }
+  .frame { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; background: #e9e7e0; }
+  .ph { position: absolute; inset: 0; transition: opacity var(--motion-300) var(--ease-out), transform var(--motion-300) var(--ease-out); }
+  .ph img { width: 100%; height: 100%; object-fit: cover; }
+  .ph-alt { opacity: 0; transform: scale(1.04); }
+  .ph-empty { position: absolute; inset: 0; display: grid; place-content: center; gap: 6px; justify-items: center;
+    background: repeating-linear-gradient(135deg, #ebe9e2 0 9px, #e4e2da 9px 18px); }
+  .ph-empty.alt { background: repeating-linear-gradient(45deg, #e7e5de 0 9px, #dfddd5 9px 18px); }
+  .ini { font: 500 2.6rem/1 var(--font-display); letter-spacing: -0.04em; color: #c4c1b8; }
+  .ph-note { font: 500 1.15rem/1 var(--font-hand); color: #8b877d; }
+  .cap { display: block; padding: 10px 0 12px; font: 600 1.45rem/1 var(--font-hand); }
+  .tape { position: absolute; top: -10px; left: 50%; width: 74px; height: 22px; transform: translateX(-50%) rotate(-3deg); z-index: 2;
+    background: rgba(230, 226, 212, 0.82); box-shadow: 0 1px 2px rgba(17,17,17,0.08);
+    clip-path: polygon(2% 0, 98% 4%, 100% 100%, 0 96%); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tcard:hover .polaroid { transform: rotate(calc(var(--tilt) * -0.4)) translateY(-6px); box-shadow: 0 2px 2px rgba(17,17,17,0.06), 0 18px 32px -14px rgba(17,17,17,0.45); }
+    .tcard:hover .ph-main { opacity: 0; transform: scale(1.04); }
+    .tcard:hover .ph-alt { opacity: 1; transform: none; }
+  }
+  .polaroid[aria-pressed='true'] .ph-main { opacity: 0; }
+  .polaroid[aria-pressed='true'] .ph-alt { opacity: 1; transform: none; }
+  .polaroid:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+  .tbody { background-color: var(--paper); box-shadow: 0 0 18px 14px var(--paper); border-radius: 10px;
+    position: relative; display: grid; gap: 6px; padding-right: 8px; }
+  .tdoodle { position: absolute; right: 0; top: -4px; width: 40px; opacity: 0.85; }
+  .tdoodle :global(svg) { width: 100%; height: auto; }
+  .tname { font: 600 1.25rem/1.2 var(--font-display); letter-spacing: -0.02em; padding-right: 48px; }
+  .trole { font: 500 0.72rem/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: #55524b; }
+  .tworks { font-size: 0.95rem; color: #2a2824; margin-top: 4px; }
+  .tfacts { display: grid; gap: 10px; margin: 10px 0 0; padding-top: 12px; border-top: 1px dashed #c9c5ba; }
+  .tfacts dt { font: 500 0.68rem/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: #6d6960; }
+  .tfacts dd { margin: 2px 0 0; font-size: 0.92rem; color: #2a2824; }
+  .tfacts dd.empty { font: 500 1.2rem/1.1 var(--font-hand); color: #8b877d; }
+  .tlinks { display: flex; gap: 14px; margin-top: 6px; font-size: 0.85rem; }
+  .tlinks a { color: var(--ink); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .polaroid, .ph { transition: opacity var(--motion-100) linear; }
+    .tcard:hover .polaroid { transform: rotate(var(--tilt)); }
+    .ph-alt, .tcard:hover .ph-alt { transform: none; }
+  }
+</style>
+
+<script>
+  // Tap (or keyboard) swaps to the candid photo; hover does the same on desktop through CSS.
+  document.querySelectorAll<HTMLButtonElement>('[data-flip]').forEach((b) =>
+    b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'))));
+</script>

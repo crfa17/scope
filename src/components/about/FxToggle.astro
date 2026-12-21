@@ -1,0 +1,15 @@
+---
+// Discreet on/off switch for the About page animations (state is remembered; see about-fx.ts).
+---
+<button type="button" class="fx-toggle glass glass-paper" data-fx-toggle aria-pressed="true">
+  <span class="fx-dot" aria-hidden="true"></span><span data-fx-label>Animations on</span>
+</button>
+
+<style>
+  .fx-toggle {
+    display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid transparent; cursor: pointer; font: 500 0.72rem var(--font-mono); letter-spacing: 0.04em;
+  }
+  .fx-dot { width: 7px; height: 7px; border-radius: 50%; background: #111; }
+  .fx-toggle[aria-pressed='false'] .fx-dot { background: transparent; box-shadow: inset 0 0 0 1.5px #111; }
+</style>

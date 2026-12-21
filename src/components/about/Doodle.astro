@@ -1,0 +1,26 @@
+---
+// Small static doodle from the shared art set: stars twinkle and sparkle on click,
+// gears turn slowly, marks draw themselves. All motion stops when animations are off.
+import { art, gear } from '../../scripts/about/art';
+interface Props { name: string; size?: number; class?: string; style?: string; label?: string }
+const { name, size = 18, class: cls = '', style = '', label } = Astro.props;
+const svg = name === 'gear' ? gear() : name === 'gear-s' ? gear(8, 13) : art[name];
+const interactive = name === 'star' || name === 'satellite';
+const Tag = interactive ? 'button' : 'span';
+---
+<Tag
+  class={`doodle d-${name} ${cls}`}
+  style={`--s:${size}px;${style}`}
+  set:html={svg}
+  type={interactive ? 'button' : undefined}
+  aria-label={interactive ? (label ?? (name === 'star' ? 'Decorative star' : 'Decorative satellite')) : undefined}
+  aria-hidden={interactive ? undefined : 'true'}
+  tabindex={interactive ? -1 : undefined}
+  data-doodle={name}
+/>
+
+<style>
+  .doodle { position: absolute; width: var(--s); display: block; color: var(--ink); z-index: 2; }
+  button.doodle { background: none; border: 0; padding: 0; cursor: pointer; pointer-events: auto; }
+  .doodle :global(svg) { width: 100%; height: auto; overflow: visible; }
+</style>

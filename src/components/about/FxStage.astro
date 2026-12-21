@@ -1,0 +1,18 @@
+---
+// Stage for the About page animations: a sky layer behind the content, a layer above it for
+// characters that interact with the page, and the on/off toggle. Engine: src/scripts/about/fx.ts
+---
+<div class="fx-sky" data-fx-sky aria-hidden="true"></div>
+<div class="fx-doc" data-fx-doc aria-hidden="true"></div>
+
+<style>
+  .fx-sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict; }
+  .fx-doc { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+  .fx-sky :global(> *), .fx-doc :global(> *) { position: absolute; left: 0; top: 0; will-change: transform; }
+  .fx-sky :global(svg), .fx-doc :global(svg) { display: block; width: 100%; height: auto; overflow: visible; }
+</style>
+
+<script>
+  import { startFx } from '../../scripts/about/fx';
+  startFx();
+</script>

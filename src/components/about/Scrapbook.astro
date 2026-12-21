@@ -1,0 +1,166 @@
+---
+// Horizontal scrapbook. Scrolls natively (touch, trackpad, keyboard); with a mouse it can also be
+// dragged, with a little inertia. Items straighten on hover and open a larger preview on click.
+import type { ScrapItem } from '../../data/about';
+interface Props { items: ScrapItem[] }
+const { items } = Astro.props;
+const tilts = [-3, 2, -1.5, 3, -2.5, 1.2, -3.5, 2.2, -1, 2.8, -2];
+const tapeOn = [0, 3, 5, 8];
+---
+<div class="scrap" data-scrap>
+  <div class="scrap-track" tabindex="0" role="region" aria-label="Scrapbook. Scroll sideways to see more." data-track>
+    {items.map((it, i) => (
+      <figure class={`sitem s-${it.size} k-${it.kind}`} style={`--r:${tilts[i % tilts.length]}deg; --y:${(i % 3) * 14}px`}>
+        <button type="button" class="sbtn" data-open={i} aria-label={`Open ${it.title}`}>
+          {tapeOn.includes(i) && <span class="stape" aria-hidden="true"></span>}
+          <span class="sframe">
+            {it.src
+              ? <img src={it.src} alt={it.title} loading="lazy" draggable="false" />
+              : it.kind === 'note'
+                ? <span class="snote" aria-hidden="true"><span>scan of our notes</span><span>to add</span></span>
+                : <span class="sempty" aria-hidden="true"><span>{it.title}</span></span>}
+          </span>
+        </button>
+        <figcaption><span class="stitle">{it.title}</span>{it.caption && <span class="scap">{it.caption}</span>}<span class="sdate">{it.date || 'date to add'}</span></figcaption>
+      </figure>
+    ))}
+  </div>
+  <div class="scrap-ctrl">
+    <button type="button" class="sarrow glass glass-paper" data-dir="-1" aria-label="Scroll scrapbook left">←</button>
+    <button type="button" class="sarrow glass glass-paper" data-dir="1" aria-label="Scroll scrapbook right">→</button>
+  </div>
+
+  <dialog class="sdialog" data-dialog aria-label="Scrapbook preview">
+    <div class="sd-inner">
+      <div class="sd-media" data-dmedia></div>
+      <p class="sd-cap"><strong data-dtitle></strong> <span data-dcap></span> <span class="sd-date" data-ddate></span></p>
+      <button type="button" class="sd-close glass glass-ink" data-close>Close</button>
+    </div>
+  </dialog>
+  <script type="application/json" data-items set:html={JSON.stringify(items)} />
+</div>
+
+<style>
+  .scrap { position: relative; }
+  .scrap-track {
+    display: flex; align-items: flex-start; gap: 44px; overflow-x: auto; overscroll-behavior-x: contain;
+    padding: 34px max(var(--gutter), calc((100vw - var(--max)) / 2 + var(--gutter))) 40px;
+    scrollbar-width: none; cursor: grab; outline: none;
+  }
+  .scrap-track::-webkit-scrollbar { display: none; }
+  .scrap-track:focus-visible { box-shadow: inset 0 0 0 2px var(--ink); }
+  .scrap-track.dragging { cursor: grabbing; }
+  .scrap-track.dragging .sbtn { pointer-events: none; }
+  .sitem { flex: none; margin: var(--y) 0 0; display: grid; gap: 12px; transform: rotate(var(--r)); transition: transform var(--motion-300) var(--ease-out); }
+  .s-s { width: 190px; } .s-m { width: 250px; } .s-l { width: 300px; } .s-w { width: 360px; }
+  .sbtn { position: relative; display: block; width: 100%; padding: 8px; border: 0; background: #fffdf8; cursor: zoom-in;
+    box-shadow: 0 1px 1px rgba(17,17,17,0.06), 0 10px 22px -12px rgba(17,17,17,0.4); transition: box-shadow var(--motion-300) var(--ease-out); }
+  .k-note .sbtn { background: #fbf6dc; }
+  .sframe { display: block; overflow: hidden; background: #e9e7e0; }
+  .s-s .sframe { aspect-ratio: 1; } .s-m .sframe { aspect-ratio: 4/5; } .s-l .sframe { aspect-ratio: 3/4; } .s-w .sframe { aspect-ratio: 16/10; }
+  .sframe img { width: 100%; height: 100%; object-fit: cover; user-select: none; }
+  .sempty { display: grid; place-items: center; width: 100%; height: 100%; padding: 16px; text-align: center;
+    background: repeating-linear-gradient(135deg, #ebe9e2 0 9px, #e4e2da 9px 18px); font: 500 1.2rem/1.1 var(--font-hand); color: #8b877d; }
+  .snote { display: grid; align-content: center; gap: 10px; width: 100%; height: 100%; padding: 18px; background:
+    repeating-linear-gradient(to bottom, transparent 0 23px, rgba(91,157,255,0.25) 23px 24px), #fbf6dc;
+    font: 500 1.3rem/1 var(--font-hand); color: var(--ink); text-align: left; }
+  .stape { position: absolute; top: -11px; left: 50%; width: 70px; height: 22px; transform: translateX(-50%) rotate(4deg); z-index: 2;
+    background: rgba(230, 226, 212, 0.85); clip-path: polygon(2% 0, 98% 4%, 100% 100%, 0 96%); }
+  figcaption { display: grid; gap: 2px; padding-inline: 4px; }
+  .stitle { font: 600 1.35rem/1.05 var(--font-hand); color: var(--ink); }
+  .scap { font-size: 0.82rem; color: #4a4741; }
+  .sdate { font: 500 0.66rem/1.6 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: #8b877d; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .sitem:hover { transform: rotate(0deg) scale(1.05); z-index: 2; }
+    .sitem:hover .sbtn { box-shadow: 0 2px 2px rgba(17,17,17,0.06), 0 22px 36px -16px rgba(17,17,17,0.5); }
+  }
+  .sbtn:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+  .scrap-ctrl { display: flex; gap: 10px; justify-content: flex-end; max-width: var(--max); margin: 0 auto; padding-inline: var(--gutter); }
+  .sarrow { width: 46px; height: 46px; border-radius: 50%; border: 1px solid transparent; font-size: 1.1rem; cursor: pointer; color: var(--ink); }
+
+  .sdialog { border: 0; padding: 0; background: transparent; max-width: min(92vw, 980px); width: 100%; }
+  .sdialog::backdrop { background: rgba(17, 17, 17, 0.55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  .sd-inner { display: grid; gap: 14px; padding: 14px; background: #fffdf8; box-shadow: 0 30px 60px -20px rgba(0,0,0,0.6); }
+  .sd-media { aspect-ratio: 16/10; background: #e9e7e0; overflow: hidden; display: grid; }
+  .sd-media img { width: 100%; height: 100%; object-fit: contain; background: #f1efe9; }
+  .sd-media .sempty, .sd-media .snote { font-size: 1.8rem; }
+  .sd-cap { color: #2a2824; font-size: 0.95rem; }
+  .sd-cap strong { font: 600 1.5rem/1 var(--font-hand); margin-right: 6px; }
+  .sd-date { font: 500 0.7rem var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: #8b877d; margin-left: 6px; }
+  .sd-close { justify-self: end; height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid transparent; cursor: pointer; font: 500 0.9rem var(--font-body); }
+  .sdialog[open] .sd-inner { animation: sd-in var(--motion-200) var(--ease-out); }
+  @keyframes sd-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+
+  @media (max-width: 760px) {
+    .scrap-track { gap: 28px; }
+    .s-s { width: 150px; } .s-m { width: 190px; } .s-l { width: 220px; } .s-w { width: 260px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sitem, .sbtn { transition: none; }
+    .sitem:hover { transform: rotate(var(--r)); }
+    .sdialog[open] .sd-inner { animation: none; }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-scrap]').forEach((root) => {
+    const track = root.querySelector<HTMLElement>('[data-track]')!;
+    const dialog = root.querySelector<HTMLDialogElement>('[data-dialog]')!;
+    const items = JSON.parse(root.querySelector('[data-items]')!.textContent || '[]');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Mouse drag with inertia (touch and trackpads scroll natively)
+    let down = false, moved = 0, lastX = 0, lastT = 0, v = 0, raf = 0;
+    track.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      down = true; moved = 0; lastX = e.clientX; lastT = performance.now(); v = 0;
+      cancelAnimationFrame(raf);
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!down) return;
+      const dx = e.clientX - lastX, now = performance.now();
+      moved += Math.abs(dx);
+      if (moved > 6) track.classList.add('dragging');
+      track.scrollLeft -= dx;
+      v = dx / Math.max(1, now - lastT);
+      lastX = e.clientX; lastT = now;
+    });
+    const release = () => {
+      if (!down) return;
+      down = false;
+      requestAnimationFrame(() => track.classList.remove('dragging'));
+      if (reduced) return;
+      let vel = v * 16;
+      const glide = () => {
+        if (Math.abs(vel) < 0.3) return;
+        track.scrollLeft -= vel; vel *= 0.92;
+        raf = requestAnimationFrame(glide);
+      };
+      raf = requestAnimationFrame(glide);
+    };
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+
+    root.querySelectorAll<HTMLButtonElement>('[data-dir]').forEach((b) => b.addEventListener('click', () => {
+      track.scrollBy({ left: Number(b.dataset.dir) * track.clientWidth * 0.7, behavior: reduced ? 'auto' : 'smooth' });
+    }));
+
+    // Preview
+    const media = dialog.querySelector<HTMLElement>('[data-dmedia]')!;
+    root.querySelectorAll<HTMLButtonElement>('[data-open]').forEach((b) => b.addEventListener('click', () => {
+      if (moved > 6) return;
+      const it = items[Number(b.dataset.open)];
+      media.innerHTML = '';
+      if (it.src) { const img = new Image(); img.src = it.src; img.alt = it.title; media.appendChild(img); }
+      else { const ph = b.querySelector('.sframe > *')!.cloneNode(true) as HTMLElement; media.appendChild(ph); }
+      dialog.querySelector('[data-dtitle]')!.textContent = it.title;
+      dialog.querySelector('[data-dcap]')!.textContent = it.caption || '';
+      dialog.querySelector('[data-ddate]')!.textContent = it.date || '';
+      dialog.showModal();
+    }));
+    dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  });
+</script>

@@ -4,13 +4,14 @@
 // slowly drifting 3D simplex-noise terrain, so lines are smooth anti-aliased curves at the
 // display's full refresh rate. Falls back to a static 2D canvas frame without WebGL.
 // Reduced motion: one static frame, no cursor lens. Pauses when off-screen or tab hidden.
-interface Props { intensity?: number; interactive?: boolean; class?: string }
-const { intensity = 1, interactive = false, class: cls = '' } = Astro.props;
+interface Props { intensity?: number; interactive?: boolean; class?: string; tone?: 'light' | 'ink' }
+const { intensity = 1, interactive = false, class: cls = '', tone = 'light' } = Astro.props;
 ---
 <canvas
   class={`topo ${cls}`}
   data-intensity={intensity}
   data-interactive={interactive ? '1' : '0'}
+  data-tone={tone}
   aria-hidden="true"
 ></canvas>
 
@@ -44,6 +45,7 @@ uniform float uDpr;
 uniform float uTime;
 uniform vec3 uLens;
 uniform float uIntensity;
+uniform vec3 uInk;
 
 // 3D simplex noise: Ashima Arts / Ian McEwan (MIT)
 vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
@@ -106,12 +108,12 @@ void main(){
   float halfW=mix(0.8,1.1,major)*uDpr*0.5;
   float line=1.0-smoothstep(halfW-0.5,halfW+0.5,distPx);
   float a=line*mix(0.09,0.2,major)*uIntensity*inRange;
-  gl_FragColor=vec4(vec3(0.973)*a,a);
+  gl_FragColor=vec4(uInk*a,a);
 }`;
 
   type Renderer = { resize: (w: number, h: number, dpr: number) => void; draw: (t: number, lens: [number, number, number]) => void };
 
-  function createGL(canvas: HTMLCanvasElement, intensity: number): Renderer | null {
+  function createGL(canvas: HTMLCanvasElement, intensity: number, ink: number[]): Renderer | null {
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
     if (!gl || !gl.getExtension('OES_standard_derivatives')) return null;
 
@@ -141,6 +143,7 @@ void main(){
     const u = (n: string) => gl.getUniformLocation(prog, n);
     const uRes = u('uRes'), uDpr = u('uDpr'), uTime = u('uTime'), uLens = u('uLens');
     gl.uniform1f(u('uIntensity'), intensity);
+    gl.uniform3f(u('uInk'), ink[0], ink[1], ink[2]);
     gl.clearColor(0, 0, 0, 0);
 
     return {
@@ -187,7 +190,8 @@ void main(){
       + c(x0 - 0.5, y0 - 0.5, z0 - 0.5, perm[ii + 1 + perm[jj + 1 + perm[kk + 1]]]));
   }
 
-  function create2D(canvas: HTMLCanvasElement, intensity: number): Renderer | null {
+  function create2D(canvas: HTMLCanvasElement, intensity: number, ink: number[]): Renderer | null {
+    const rgb = ink.map((c) => Math.round(c * 255)).join(',');
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
     let w = 1, h = 1, dpr = 1;
@@ -224,8 +228,8 @@ void main(){
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
         ctx.lineJoin = 'round';
-        ctx.strokeStyle = `rgba(248,248,248,${0.09 * intensity})`; ctx.lineWidth = 0.8; ctx.stroke(minor);
-        ctx.strokeStyle = `rgba(248,248,248,${0.2 * intensity})`; ctx.lineWidth = 1.1; ctx.stroke(major);
+        ctx.strokeStyle = `rgba(${rgb},${0.09 * intensity})`; ctx.lineWidth = 0.8; ctx.stroke(minor);
+        ctx.strokeStyle = `rgba(${rgb},${0.2 * intensity})`; ctx.lineWidth = 1.1; ctx.stroke(major);
       },
     };
   }
@@ -236,7 +240,8 @@ void main(){
     const intensity = parseFloat(canvas.dataset.intensity || '1');
     const interactive = canvas.dataset.interactive === '1' && finePointer && !reduced;
 
-    let r = createGL(canvas, intensity);
+    const ink = canvas.dataset.tone === 'ink' ? [0.067, 0.067, 0.067] : [0.973, 0.973, 0.973];
+    let r = createGL(canvas, intensity, ink);
     let animated = !reduced;
     if (r) canvas.dataset.renderer = 'webgl';
     else {
@@ -244,7 +249,7 @@ void main(){
       const fresh = canvas.cloneNode(false) as HTMLCanvasElement;
       canvas.replaceWith(fresh);
       canvas = fresh;
-      r = create2D(canvas, intensity);
+      r = create2D(canvas, intensity, ink);
       if (!r) return;
       canvas.dataset.renderer = '2d';
       animated = false; // CPU contouring every frame is what made it choppy; show one still frame.

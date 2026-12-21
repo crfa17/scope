@@ -1,106 +1,288 @@
 ---
+// About page: the light, behind-the-scenes side of SCOPE.
+// Content lives in src/data/about.ts, animation settings in src/data/about-fx.ts.
+import '@fontsource-variable/caveat';
+import '../styles/about-fx.css';
 import Base from '../layouts/Base.astro';
-import PageHeader from '../components/PageHeader.astro';
-import { team, advisors } from '../data/team';
-const initials = (n: string) => n.replace(/[\[\]]/g, '').split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+import Topo from '../components/Topo.astro';
+import Hand from '../components/about/Hand.astro';
+import Doodle from '../components/about/Doodle.astro';
+import TeamCard from '../components/about/TeamCard.astro';
+import Scrapbook from '../components/about/Scrapbook.astro';
+import FxStage from '../components/about/FxStage.astro';
+import FxToggle from '../components/about/FxToggle.astro';
+import { members, hero, origin, scrapbook, closing } from '../data/about';
+import { advisors } from '../data/team';
+import { art } from '../scripts/about/art';
+
+const sorted = [...members].sort((a, b) => a.name.localeCompare(b.name));
 ---
-<Base title="About" description="Where SCOPE came from, what we are working towards, and the team behind it.">
-  <PageHeader
-    eyebrow="About us"
-    title="The people behind SCOPE."
-    lead="We are a team of four developing an intelligent data prioritization engine, starting with drone inspection of remote infrastructure."
-  />
+<Base title="About" theme="paper" description="Four Grade 11 students from Dubai, the story of how SCOPE started, and what building it looks like from the inside.">
+  <div class="paper">
+    <FxStage />
 
-  <section class="section">
-    <div class="container split">
-      <div class="stack-sm">
-        <p class="eyebrow">Our origin</p>
-        <h2 class="h2">From deep space to remote infrastructure.</h2>
-      </div>
-      <div class="prose reveal">
-        <p>SCOPE began in October 2026 with a question about space exploration. When a spacecraft collects more scientific data than it can transmit back to Earth, how does it decide what deserves to be sent?</p>
-        <p>Our initial concept explored intelligent onboard data prioritization, balancing the preservation of significant discoveries with the need to maintain representative coverage of the surrounding environment.</p>
-        <p>As our research progressed, we began recognising the same underlying challenge closer to home. Drones operating over remote infrastructure can collect large volumes of high-resolution imagery while facing limited and inconsistent connectivity.</p>
-        <p>This led to the development of SCOPE, a modular data prioritization engine designed to preserve the most valuable information within communication constraints. Our first application focuses on infrastructure inspection, with a broader vision of extending the technology across aerial, marine, terrestrial and space-based platforms.</p>
-      </div>
-    </div>
-  </section>
+    <!-- Hero -->
+    <section class="ab-hero ab-sec" data-fx-ledge>
+      <Topo intensity={0.55} tone="ink" />
+      <div class="container hero-in">
+        <div class="hero-copy solid">
+        <p class="eyebrow ink-eyebrow">{hero.label}</p>
+        <h1 class="h1 ab-h1">Four students. One slightly <span class="mark">ambitious<span class="mark-line" data-draw set:html={art.underline} /></span> idea.</h1>
+        <p class="lead ab-lead">{hero.description}</p>
+        </div>
+        <div class="fx-slot"><FxToggle /></div>
 
-  <section class="section">
-    <div class="container grid grid-2">
-      <article class="card reveal"><span class="num">Mission</span><h3 class="h3">Preserve the most valuable information within communication limits.</h3><p>Help operators receive critical findings first, with a clear record of what has and has not been verified.</p></article>
-      <article class="card reveal"><span class="num">Vision</span><h3 class="h3">One prioritization engine across many platforms.</h3><p>Extend SCOPE from aerial inspection to marine, terrestrial and space-based systems that face the same constraint.</p></article>
-    </div>
-  </section>
+        <div class="hero-photo-wrap">
+          <figure class="hero-photo">
+            <span class="tape t1" aria-hidden="true"></span><span class="tape t2" aria-hidden="true"></span>
+            {hero.photo
+              ? <img src={hero.photo} alt="The SCOPE team" />
+              : <span class="hp-empty"><span class="hp-note">Group photo coming soon</span><span class="hp-sub">landscape, 16 : 9</span></span>}
+          </figure>
+          <Hand text="the whole team" arrow="down-right" class="hp-ann1" tilt={-4} />
+          <Hand text="(photo pending, we promise)" class="hp-ann2" tilt={3} />
+          <Doodle name="star" size={20} style="left:-34px; top:22%;" />
+          <Doodle name="star" size={13} style="right:-26px; top:8%;" />
+          <Doodle name="gear" size={34} class="spin" style="right:-46px; bottom:16%;" />
+          <Doodle name="gear-s" size={22} class="spin rev" style="right:-22px; bottom:8%;" />
+        </div>
+      </div>
+    </section>
 
-  <section class="section">
-    <div class="container">
-      <div class="section-head">
-        <p class="eyebrow">The team</p>
-        <h2 class="h2">Who works on what.</h2>
+    <!-- Origin -->
+    <section class="section ab-sec" data-fx-ledge>
+      <div class="container origin">
+        <div class="o-text solid">
+          <p class="eyebrow ink-eyebrow">Our origin</p>
+          <h2 class="h2" data-fx-perch>{origin.heading}</h2>
+          <div class="o-body">
+            {origin.body.map((p) => <p>{p}</p>)}
+          </div>
+        </div>
+        <div class="o-path" aria-label="How the idea evolved">
+          <Hand text="Yes, we started with space." arrow="down-left" class="o-ann" tilt={-5} />
+          <ol class="list-clean o-steps">
+            {origin.steps.map((s, i) => (
+              <li class="o-step" style={`--i:${i}`}>
+                <span class="o-icon" set:html={art[s.icon]} />
+                <span class="o-label">{s.label}</span>
+                {i < origin.steps.length - 1 && <span class="o-link" aria-hidden="true"><svg viewBox="0 0 20 60" fill="none"><path class="draw" pathLength="1" d="M10 2 C4 18 16 32 10 52 M5 46 L10 54 L15 46" stroke="#111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.04 0.03" /></svg></span>}
+              </li>
+            ))}
+          </ol>
+          <span class="hw-sketch" data-fx-hardware aria-hidden="true" set:html={art.caliper} />
+          <Doodle name="star" size={14} style="right:4%; top:6%;" />
+        </div>
       </div>
-      <div class="grid grid-4">
-        {team.map((m, i) => (
-          <article class="member reveal">
-            {m.photo
-              ? <img src={m.photo} alt={`Portrait of ${m.name}`} loading="lazy" />
-              : <div class="avatar" aria-hidden="true"><span>{initials(m.name)}</span></div>}
-            <div class="m-body">
-              <p class="mono role"><span class="dim">{String(i + 1).padStart(2, '0')}</span> {m.area}</p>
-              <h3 class="h3">{m.name}</h3>
-              <p class="title">{m.title}</p>
-              <p class="summary">{m.summary}</p>
-              <details class="more-bio">
-                <summary>Responsibilities</summary>
-                <p class="bio">{m.bio}</p>
-              </details>
-            </div>
-          </article>
-        ))}
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="section">
-    <div class="container split">
-      <div class="stack-sm">
-        <p class="eyebrow">Coach & mentors</p>
-        <h2 class="h2">The people keeping us honest.</h2>
+    <!-- Team -->
+    <section class="section ab-sec" data-fx-ledge>
+      <div class="container">
+        <div class="section-head solid">
+          <p class="eyebrow ink-eyebrow">Meet the team</p>
+          <h2 class="h2" data-fx-perch>The people behind SCOPE.</h2>
+        </div>
+        <div class="team-grid">
+          {sorted.map((m, i) => <TeamCard m={m} i={i} />)}
+        </div>
       </div>
-      <ul class="list-clean advisors">
-        {advisors.map((a) => (
-          <li class="reveal"><span class="mono muted">{a.role}</span><strong>{a.name}</strong><span class="muted">{a.org}</span></li>
-        ))}
-        <li class="reveal more"><span class="mono muted">You?</span><a href="/collaborate/">We're looking for mentors →</a></li>
-      </ul>
-    </div>
-  </section>
+    </section>
+
+    <!-- Coach & mentors (content unchanged) -->
+    <section class="section ab-sec" data-fx-ledge>
+      <div class="container split">
+        <div class="stack-sm solid">
+          <p class="eyebrow ink-eyebrow">Coach & mentors</p>
+          <h2 class="h2">The people keeping us honest.</h2>
+        </div>
+        <ul class="list-clean advisors solid">
+          {advisors.map((a) => (
+            <li><span class="mono muted">{a.role}</span><strong>{a.name}</strong><span class="muted">{a.org}</span></li>
+          ))}
+          <li class="more"><span class="mono muted">You?</span><a href="/collaborate/">We're looking for mentors →</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Behind the scenes -->
+    <section class="section ab-sec bts" data-fx-ledge>
+      <div class="container">
+        <div class="section-head solid">
+          <p class="eyebrow ink-eyebrow">Behind the scenes</p>
+          <h2 class="h2" data-fx-perch>Somewhere between school and SCOPE.</h2>
+        </div>
+      </div>
+      <Scrapbook items={scrapbook} />
+      <Doodle name="star" size={16} style="left:6%; top:18%;" />
+    </section>
+
+    <!-- Closing -->
+    <section class="section ab-sec closing" data-fx-ledge>
+      <div class="container close-in">
+        <div class="close-text solid">
+          <h2 class="h2" data-fx-perch>{closing.heading}</h2>
+          <p class="lead ab-lead">{closing.body}</p>
+          <div class="btn-row">
+            <a href="/technology/" class="btn glass glass-ink">Explore our technology <span class="arrow">→</span></a>
+            <a href="/contact/" class="btn glass glass-paper">Get in touch</a>
+          </div>
+          <p class="signature" data-draw>Ayush, Chris, Ethan &amp; Pranav</p>
+        </div>
+        <div class="launch" aria-hidden="true">
+          <button type="button" class="pad-rocket" tabindex="-1" aria-label="Launch the rocket" data-launch><span set:html={art.rocket} /></button>
+          <span class="pad"></span>
+        </div>
+      </div>
+      <div class="ground" data-fx-ground aria-hidden="true"></div>
+    </section>
+  </div>
 </Base>
 
 <style>
-  .prose { display: grid; gap: 18px; font-size: 1.08rem; color: var(--silver-2); max-width: 60ch; }
-  .member { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--graphite); }
-  .member img, .avatar { aspect-ratio: 4/5; width: 100%; object-fit: cover; filter: grayscale(1); }
-  .avatar { display: grid; place-items: center; background: repeating-linear-gradient(135deg, #141414 0 10px, #171717 10px 20px); border-bottom: 1px solid var(--line); }
-  .avatar span { font: 500 2.4rem var(--font-display); color: #3c3c3c; letter-spacing: -0.04em; }
-  @media (max-width: 640px) { .member img, .avatar { aspect-ratio: 3/2; } }
-  .m-body { padding: 20px; display: grid; gap: 8px; }
-  .role { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--silver); }
-  .title { font-size: 0.9rem; color: var(--white); font-weight: 500; }
-  .summary { font-size: 0.92rem; color: var(--silver-2); }
-  .more-bio { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
-  .more-bio summary { cursor: pointer; font: 500 0.72rem var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--silver); list-style: none; }
-  .more-bio summary::-webkit-details-marker { display: none; }
-  .more-bio summary::after { content: ' +'; }
-  .more-bio[open] summary::after { content: ' −'; }
-  .more-bio summary:hover { color: var(--white); }
-  .bio { font-size: 0.86rem; color: var(--silver); margin-top: 8px; }
+  /* ---------- Paper theme ---------- */
+  :global(body.theme-paper) {
+    --ink: #111111;
+    --paper: #F5F4F0;
+    --font-hand: 'Caveat Variable', 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+  }
+  :global(body.theme-paper .nav-inner) { --lg-tint: rgba(17, 17, 17, 0.86) !important; }
 
-  .advisors li { display: grid; grid-template-columns: 150px 1fr auto; gap: 16px; align-items: baseline; padding: 20px 0; border-top: 1px solid var(--line); }
-  .advisors li:last-child { border-bottom: 1px solid var(--line); }
+  .paper {
+    position: relative; isolation: isolate; overflow-x: clip;
+    color: var(--ink);
+    background-color: var(--paper);
+    /* faint paper grain (shared with .solid text backings) */
+    --grain:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.07 0 0 0 0 0.07 0 0 0 0 0.07 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-image: var(--grain);
+  }
+  /* Dark to paper at the top, paper to dark before the footer */
+  .paper::before, .paper::after { content: ''; position: absolute; left: 0; right: 0; pointer-events: none; z-index: 0; }
+  .paper::before { top: 0; height: 104px; background: linear-gradient(to bottom, var(--obsidian) 0, var(--obsidian) 36px, rgba(8,8,8,0.5) 60px, rgba(8,8,8,0.12) 84px, rgba(8,8,8,0) 104px); }
+  .paper::after { bottom: 0; height: 84px; background: linear-gradient(to bottom, rgba(8,8,8,0), var(--obsidian)); }
+  .ab-sec { position: relative; z-index: 1; }
+  .paper :global(.section + .section) { border-top: 1px dashed #d6d2c7; }
+  .paper .muted { color: #6d6960; }
+  .ink-eyebrow { color: #6d6960; }
+  .ink-eyebrow::before { background: #b9b5aa; }
+  .paper :global(.h2), .paper :global(.h1) { color: var(--ink); }
+  .ab-lead { color: #3d3a35; max-width: 46ch; }
+
+  /* ---------- Hero ---------- */
+  /* contours fade out into the plain paper below the hero */
+  .ab-hero :global(.topo) { -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 45%, rgba(0,0,0,0.35) 72%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0, #000 45%, rgba(0,0,0,0.35) 72%, transparent 100%); }
+  .ab-hero { overflow: hidden; padding: calc(64px + clamp(80px, 11vw, 140px)) 0 clamp(80px, 10vw, 120px); }
+  .hero-in { position: relative; display: grid; gap: 24px; }
+  .hero-copy { display: grid; gap: 24px; justify-self: start; }
+  .fx-slot { position: absolute; top: 0; right: var(--gutter); }
+  .hero-copy.solid { background: none; box-shadow: none; }
+  .hero-copy.solid::before { content: ''; position: absolute; inset: -70px -120px -70px -90px; z-index: -1; pointer-events: none;
+    background: radial-gradient(ellipse 62% 64% at 42% 50%, var(--paper) 0 70%, rgba(245,244,240,0.7) 84%, rgba(245,244,240,0) 100%); }
+  /* Text sits on solid paper so anything drifting in the sky passes behind it */
+  .solid { position: relative; background-color: var(--paper); background-image: var(--grain); box-shadow: 0 0 26px 22px var(--paper); border-radius: 14px; }
+  @media (max-width: 760px) { .fx-slot { position: static; justify-self: start; order: -1; } }
+  .ab-h1 { max-width: 15ch; }
+  .mark { position: relative; white-space: nowrap; }
+  .mark-line { position: absolute; left: -2%; right: -2%; bottom: -0.12em; height: 0.22em; }
+  .mark-line :global(svg) { width: 100%; height: 100%; display: block; }
+  .hero-photo-wrap { position: relative; margin-top: clamp(28px, 5vw, 56px); max-width: 980px; }
+  .hero-photo { position: relative; margin: 0; padding: 12px; background: #fffdf8; transform: rotate(-1deg);
+    box-shadow: 0 1px 1px rgba(17,17,17,0.06), 0 16px 34px -18px rgba(17,17,17,0.45); }
+  .hero-photo img, .hp-empty { display: grid; width: 100%; aspect-ratio: 16 / 8; object-fit: cover; }
+  .hp-empty { place-content: center; justify-items: center; gap: 4px; background: repeating-linear-gradient(135deg, #ebe9e2 0 12px, #e4e2da 12px 24px); }
+  .hp-note { font: 600 clamp(1.6rem, 3vw, 2.4rem)/1 var(--font-hand); color: #6d6960; }
+  .hp-sub { font: 500 0.7rem var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: #9a968c; }
+  .tape { position: absolute; width: 96px; height: 26px; background: rgba(230,226,212,0.85); clip-path: polygon(2% 0, 98% 4%, 100% 100%, 0 96%); z-index: 2; }
+  .t1 { top: -12px; left: 8%; transform: rotate(-6deg); }
+  .t2 { top: -12px; right: 10%; transform: rotate(5deg); }
+  :global(.hp-ann1) { top: -58px; right: 18%; }
+  :global(.hp-ann2) { bottom: -38px; left: 30%; font-size: 1.15rem !important; color: #6d6960 !important; }
+
+  /* ---------- Origin ---------- */
+  .origin { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: clamp(40px, 7vw, 100px); align-items: start; }
+  .o-text { display: grid; gap: 18px; }
+  .o-body { display: grid; gap: 16px; max-width: 58ch; font-size: 1.06rem; color: #2a2824; }
+  .o-path { position: relative; padding: 70px 0 0 20px; }
+  :global(.o-ann) { top: 0; left: 60px; }
+  .o-steps { display: grid; gap: 0; }
+  .o-step { position: relative; display: grid; grid-template-columns: 80px 1fr; align-items: center; gap: 18px; }
+  .o-icon { display: grid; place-items: center; width: 80px; height: 64px; padding: 8px; background: #fffdf8; border: 1.5px solid var(--ink); border-radius: 12px 14px 11px 13px; transform: rotate(calc((var(--i) - 1.5) * 1.6deg)); box-shadow: 3px 3px 0 rgba(17,17,17,0.08); }
+  .o-icon :global(svg) { width: 100%; height: 100%; }
+  .o-label { font: 600 1.5rem/1 var(--font-hand); }
+  .o-link { display: block; grid-column: 1; width: 80px; height: 56px; }
+  .o-link svg { display: block; width: 20px; height: 56px; margin: 0 auto; }
+  .hw-sketch { position: absolute; right: 2%; bottom: 10%; width: 54px; opacity: 0.6; transform: rotate(8deg); }
+  .hw-sketch :global(svg) { width: 100%; height: auto; }
+
+  /* ---------- Team ---------- */
+  .team-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(24px, 3vw, 40px); align-items: start; }
+
+  /* ---------- Mentors (same content, paper styling) ---------- */
+  .advisors li { display: grid; grid-template-columns: 150px 1fr auto; gap: 16px; align-items: baseline; padding: 20px 0; border-top: 1px solid #d6d2c7; }
+  .advisors li:last-child { border-bottom: 1px solid #d6d2c7; }
   .advisors .mono { font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; }
   .advisors strong { font-weight: 500; }
-  .more a { text-decoration: none; grid-column: span 2; }
+  .more a { text-decoration: none; grid-column: span 2; color: var(--ink); }
   .more a:hover { text-decoration: underline; }
-  @media (max-width: 600px) { .advisors li { grid-template-columns: 1fr; gap: 4px; } }
+
+  /* ---------- Behind the scenes ---------- */
+  .bts { padding-bottom: clamp(40px, 6vw, 72px); }
+  .bts .section-head { margin-bottom: 8px; }
+
+  /* ---------- Closing ---------- */
+  .closing { padding-bottom: 210px; }
+  .close-in { display: grid; grid-template-columns: 1fr auto; gap: 40px; align-items: end; }
+  .close-text { display: grid; gap: 22px; }
+  .closing :global(.btn) { border: 1px solid transparent; }
+  .signature { font: 600 2rem/1 var(--font-hand); transform: rotate(-3deg); transform-origin: left; margin-top: 18px; clip-path: inset(0 100% 0 0); transition: clip-path 1400ms steps(28, end); }
+  .signature:global(.drawn) { clip-path: inset(0 0 0 0); }
+  .launch { position: relative; width: 120px; height: 220px; }
+  .pad-rocket { position: absolute; left: 50%; bottom: 22px; width: 86px; margin-left: -43px; transform: rotate(-90deg); transform-origin: center; background: none; border: 0; padding: 0; cursor: pointer; }
+  .pad-rocket :global(svg) { width: 100%; height: auto; display: block; }
+  .pad-rocket :global(.flame) { opacity: 0; transform-origin: 16px 15px; }
+  .pad { position: absolute; left: 50%; bottom: 0; width: 90px; margin-left: -45px; height: 6px; border-top: 2px solid var(--ink); }
+  .s1 { left: 18px; } .s2 { left: 50px; } .s3 { left: 80px; }
+  .ground { position: absolute; left: 0; right: 0; bottom: 100px; height: 40px; z-index: 2; pointer-events: none; }
+  .ground::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+    background: repeating-linear-gradient(90deg, #111 0 6px, transparent 6px 9px, #111 9px 22px, transparent 22px 24px); opacity: 0.55; }
+
+  /* ---------- Doodle motion (stops when animations are off) ---------- */
+  .paper :global(.spin svg) { animation: ab-spin 14s linear infinite; }
+  .paper :global(.spin.rev svg) { animation-direction: reverse; animation-duration: 10s; }
+  .paper :global(.bob svg) { animation: ab-bob 6s ease-in-out infinite; }
+  .paper :global(.d-star svg) { animation: ab-twinkle var(--tw, 4.5s) ease-in-out infinite; transform-origin: center; }
+  .paper :global(.d-star.sparkle svg) { animation: ab-sparkle 600ms var(--ease-out); }
+  .paper :global(.draw) { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 900ms var(--ease-out); }
+  .paper :global(.o-link .draw) { stroke-dasharray: 0.04 0.03; stroke-dashoffset: 0; clip-path: inset(0 0 100% 0); transition: clip-path 900ms var(--ease-out); }
+  .paper :global(.drawn .draw), .paper :global(.draw.drawn) { stroke-dashoffset: 0; }
+  .paper :global(.o-link.drawn .draw) { clip-path: inset(0 0 0 0); }
+  @keyframes ab-spin { to { transform: rotate(360deg); } }
+  @keyframes ab-bob { 50% { transform: translateY(-6px) rotate(-4deg); } }
+  @keyframes ab-twinkle { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.55); opacity: 0.45; } }
+  @keyframes ab-sparkle { 40% { transform: scale(1.8) rotate(45deg); } }
+  :global(.fx-off) .paper :global(.spin svg), :global(.fx-off) .paper :global(.bob svg), :global(.fx-off) .paper :global(.d-star svg) { animation: none; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1000px) {
+    .team-grid { grid-template-columns: repeat(2, 1fr); }
+    .origin { grid-template-columns: 1fr; }
+    .o-path { max-width: 420px; }
+  }
+  @media (max-width: 760px) {
+    :global(.hp-ann1) { top: -46px; right: 4%; }
+    :global(.hp-ann2) { left: 8%; }
+    .hero-photo-wrap :global(.doodle) { display: none; }
+    .close-in { grid-template-columns: 1fr; }
+    .launch { justify-self: end; margin-top: -40px; height: 170px; }
+    .advisors li { grid-template-columns: 1fr; gap: 4px; }
+  }
+  @media (max-width: 560px) {
+    .team-grid { grid-template-columns: 1fr; max-width: 340px; margin-inline: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .paper :global(.draw), .paper :global(.o-link .draw) { transition: none; stroke-dashoffset: 0; clip-path: none; }
+    .signature, .paper :global(.hand-text) { transition: none; clip-path: none; }
+    .paper :global(.spin svg), .paper :global(.bob svg), .paper :global(.d-star svg) { animation: none; }
+  }
 </style>

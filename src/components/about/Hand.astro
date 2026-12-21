@@ -1,0 +1,25 @@
+---
+// Handwritten annotation with an optional hand-drawn arrow that draws itself on scroll.
+// arrow: direction the arrow points ('down-left', 'down-right', 'left', 'right', 'none').
+import { art } from '../../scripts/about/art';
+interface Props { text: string; arrow?: 'down-left' | 'down-right' | 'left' | 'right' | 'none'; class?: string; style?: string; tilt?: number }
+const { text, arrow = 'none', class: cls = '', style = '', tilt = -3 } = Astro.props;
+---
+<span class={`hand ${cls} arrow-${arrow}`} style={`--tilt:${tilt}deg;${style}`} data-draw>
+  <span class="hand-text">{text}</span>
+  {arrow !== 'none' && <span class="hand-arrow" set:html={art.arrow} />}
+</span>
+
+<style>
+  .hand { position: absolute; display: inline-flex; align-items: flex-start; gap: 4px; font: 500 1.35rem/1.05 var(--font-hand); color: var(--ink); transform: rotate(var(--tilt)); pointer-events: none; white-space: nowrap; z-index: 3; }
+  .hand-text { clip-path: inset(0 100% 0 0); transition: clip-path 900ms steps(18, end); }
+  .hand.drawn .hand-text { clip-path: inset(0 0 0 0); }
+  .hand-arrow { width: 62px; flex-shrink: 0; margin-top: 10px; }
+  .arrow-down-left { flex-direction: row-reverse; }
+  .arrow-down-left .hand-arrow { transform: scaleX(-1); }
+  .arrow-left { flex-direction: row-reverse; align-items: center; }
+  .arrow-left .hand-arrow { transform: scaleX(-1) rotate(-30deg); margin-top: 0; }
+  .arrow-right { align-items: center; }
+  .arrow-right .hand-arrow { transform: rotate(-30deg); margin-top: 0; }
+  @media (max-width: 760px) { .hand { font-size: 1.15rem; } .hand-arrow { width: 44px; } }
+</style>

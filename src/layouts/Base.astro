@@ -5,8 +5,8 @@ import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import { site } from '../data/site';
 
-interface Props { title?: string; description?: string }
-const { title, description = site.description } = Astro.props;
+interface Props { title?: string; description?: string; theme?: 'dark' | 'paper' }
+const { title, description = site.description, theme = 'dark' } = Astro.props;
 const fullTitle = title ? `${title} · SCOPE` : 'SCOPE · Intelligent aerial inspection';
 ---
 <!doctype html>
@@ -24,7 +24,7 @@ const fullTitle = title ? `${title} · SCOPE` : 'SCOPE · Intelligent aerial ins
     <meta name="twitter:card" content="summary_large_image" />
     <script is:inline>document.documentElement.classList.remove('no-js');</script>
   </head>
-  <body>
+  <body class={theme === 'paper' ? 'theme-paper' : undefined}>
     <a href="#main" class="skip">Skip to content</a>
     <Nav />
     <main id="main"><slot /></main>
